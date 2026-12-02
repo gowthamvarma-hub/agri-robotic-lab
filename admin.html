@@ -1,0 +1,132 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AGRM | Internship Admin Dashboard</title>
+    <link rel="stylesheet" href="admin.css">
+</head>
+
+<body>
+    <header class="admin-header">
+        <h1>AGRM Internship Dashboard</h1>
+        <p>Manage student internship applications</p>
+    </header>
+    <section id="loginSection" class="login-section">
+    <div class="login-card">
+        <h2>AGRM Admin Login</h2>
+        <p>Authorized Faculty and Administrator Access</p>
+
+<form id="loginForm">
+    <label for="username">Username</label>
+    <input type="text" id="username"
+           placeholder="Enter username" required>
+
+    <label for="password">Password</label>
+    <input type="password" id="password"
+           placeholder="Enter password" required>
+
+    <button type="submit">Login</button>
+
+    <button type="button" id="forgotPasswordButton"
+            class="forgot-password">
+        Forgot Password?
+    </button>
+
+    <p id="loginMessage"></p>
+</form>
+
+    <main class="admin-container">
+        <section class="dashboard-welcome">
+    <div>
+        <h2>Welcome to AGRM Admin</h2>
+        <p>Monitor and manage internship applications in one place.</p>
+    </div>
+
+    <button type="button" id="logoutButton">
+        Logout
+    </button>
+</section>
+
+        <section class="dashboard-stats">
+
+            <div class="stat-card">
+                <h3>Total Applications</h3>
+                <p id="totalApplications">0</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Summer Internships</h3>
+                <p id="summerApplications">0</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Semester Internships</h3>
+                <p id="semesterApplications">0</p>
+            </div>
+
+        </section>
+
+        <section class="applications-section">
+
+            <h2>Student Applications</h2>
+            <button type="button" id="refreshApplications">
+    Refresh Applications
+</button>
+<div class="search-container">
+    <input
+        type="text"
+        id="applicationSearch"
+        placeholder="Search by student name, email, or institution..."
+    >
+</div>
+<div class="filter-container">
+
+    <label for="internshipFilter">Filter by Internship Type:</label>
+
+    <select id="internshipFilter">
+        <option value="All">All Applications</option>
+        <option value="Summer Internship">Summer Internship</option>
+        <option value="Semester Internship">Semester Internship</option>
+    </select>
+
+</div>
+
+            <p>Submitted internship applications will appear here.</p>
+
+            <div class="table-container">
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Student Name</th>
+                            <th>Email</th>
+                            <th>Institution</th>
+                            <th>Internship Type</th>
+                            <th>Research Area</th>
+                            <th>Duration</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="applicationsTable">
+                        <tr>
+                            <td colspan="7">
+                                Applications will load here.
+                            </td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+    </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
