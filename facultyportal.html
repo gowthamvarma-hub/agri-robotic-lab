@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AGRM Faculty Portal</title>
+    <link rel="stylesheet" href="studentportal.css">
+    <link rel="stylesheet" href="facultyportal.css">
+    <script src="facultyportal-data.js" defer></script>
+    <script src="facultyportal.js" defer></script>
+</head>
+<body class="faculty-portal">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="portal-header">
+        <div class="header-inner">
+            <a class="brand" href="#overview">AGRM Faculty Portal</a>
+        </div>
+    </header>
+
+    <div class="portal-layout">
+        <nav class="portal-nav" aria-label="Faculty portal">
+            <a href="#overview">Overview</a>
+            <a href="#requests">Lending Requests</a>
+            <a href="#inventory">Lab Inventory</a>
+            <a href="#history">Lending History</a>
+            <a href="#attendance">Attendance</a>
+            <a href="#assignments">Assignments</a>
+            <a href="#materials">Shared Materials</a>
+        </nav>
+
+        <main id="main">
+            <section id="overview" aria-labelledby="overview-title">
+                <div class="page-intro">
+                    <h1 id="overview-title">Faculty Dashboard</h1>
+                    <p>Manage lab lending, attendance, assignments, and materials for research scholars.</p>
+                </div>
+                <p class="preview-note"><strong>Local preview.</strong> Changes are stored in this browser. Use sample records and test files.</p>
+
+                <div class="overview-grid">
+                    <a class="stat-card" href="#requests">
+                        <span>Pending requests</span>
+                        <strong>4</strong>
+                        <small>Awaiting faculty decision</small>
+                    </a>
+                    <a class="stat-card" href="#history">
+                        <span>Items issued</span>
+                        <strong>1</strong>
+                        <small>Next return on 18 Dec</small>
+                    </a>
+                    <a class="stat-card" href="#assignments">
+                        <span>Submissions to review</span>
+                        <strong>1</strong>
+                        <small>Awaiting faculty review</small>
+                    </a>
+                </div>
+            </section>
+
+            <section id="requests" class="panel" aria-labelledby="requests-title">
+                <div class="section-heading">
+                    <h2 id="requests-title">Lending Requests</h2>
+                    <p>Review new requests, issue approved items at handover, and record returns.</p>
+                </div>
+                <p id="requests-feedback" class="feedback" role="status"></p>
+                <form id="requests-filters" class="section-toolbar filter-toolbar" aria-label="Filter lending requests">
+                    <div class="field filter-name"><label for="requests-search">Item name</label><input id="requests-search" type="search" placeholder="Search by item name"></div>
+                    <div class="field"><label for="requests-date">Expected return date</label><input id="requests-date" type="date"></div>
+                    <button class="button-outline" type="submit" disabled>Apply filters</button>
+                    <button class="button-outline" type="reset" disabled>Clear</button>
+                </form>
+                <div class="table-wrap faculty-scroll lending-scroll" tabindex="0" role="region" aria-label="Lending request queue">
+                    <table class="request-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Item</th><th scope="col">Scholar</th><th scope="col">Expected return</th>
+                                <th scope="col">Status</th><th scope="col">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <th scope="row">Digital multimeter<small class="row-note">AGRM-INS-014</small></th>
+                                <td>Meera Rao</td>
+                                <td><time datetime="2026-12-17">17 Dec 2026</time></td>
+                                <td><span class="status status-pending">Pending</span></td>
+                                <td><div class="row-actions"><button class="button-primary" type="button" disabled>Approve</button><button class="button-outline" type="button" disabled>Reject</button></div></td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Digital caliper<small class="row-note">AGRM-INS-019</small></th>
+                                <td>Arjun Sen</td>
+                                <td><time datetime="2026-12-19">19 Dec 2026</time></td>
+                                <td><span class="status status-pending">Pending</span></td>
+                                <td><div class="row-actions"><button class="button-primary" type="button" disabled>Approve</button><button class="button-outline" type="button" disabled>Reject</button></div></td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Farm Power and Machinery<small class="row-note">AGRM-BK-012</small></th>
+                                <td>Nisha Das</td>
+                                <td><time datetime="2026-12-21">21 Dec 2026</time></td>
+                                <td><span class="status status-neutral">Approved · Reserved</span></td>
+                                <td><button class="button-primary" type="button" disabled>Issue item</button></td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Principles of Farm Machinery<small class="row-note">AGRM-BK-008</small></th>
+                                <td>Arjun Sen</td>
+                                <td><time datetime="2026-12-18">18 Dec 2026</time></td>
+                                <td><span class="status status-success">Issued</span></td>
+                                <td><button class="button-outline" type="button" disabled>Record return</button></td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Digital multimeter<small class="row-note">AGRM-INS-014</small></th>
+                                <td>Kavya Bose</td>
+                                <td><time datetime="2026-12-20">20 Dec 2026</time></td>
+                                <td><span class="status status-pending">Pending</span></td>
+                                <td><div class="row-actions"><button class="button-primary" type="button" disabled>Approve</button><button class="button-outline" type="button" disabled>Reject</button></div></td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Digital caliper<small class="row-note">AGRM-INS-019</small></th>
+                                <td>Rohan Patel</td>
+                                <td><time datetime="2026-12-23">23 Dec 2026</time></td>
+                                <td><span class="status status-pending">Pending</span></td>
+                                <td><div class="row-actions"><button class="button-primary" type="button" disabled>Approve</button><button class="button-outline" type="button" disabled>Reject</button></div></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="helper-text">The issue date is recorded from the faculty device at handover.</p>
+            </section>
+
+            <section id="inventory" class="panel" aria-labelledby="inventory-title">
+                <div class="section-heading">
+                    <h2 id="inventory-title">Lab Inventory</h2>
+                    <p>Manage books and instruments, check their condition, and track expected availability.</p>
+                </div>
+                <p id="inventory-feedback" class="feedback" role="status"></p>
+                <details class="editor">
+                    <summary>Add an item</summary>
+                    <form class="editor-body" id="item-editor" novalidate>
+                        <div class="field-grid">
+                            <div><label for="item-name">Item name</label><input id="item-name" type="text" placeholder="e.g. Digital multimeter"></div>
+                            <div><label for="item-id">Inventory ID</label><input id="item-id" type="text" placeholder="e.g. AGRM-INS-028"></div>
+                            <div><label for="item-type">Item type</label><select id="item-type"><option>Instrument</option><option>Book</option></select></div>
+                            <div><label for="item-condition">Condition</label><select id="item-condition"><option>Good</option><option>Under repair</option></select></div>
+                            <div><label for="item-availability">Expected availability</label><input id="item-availability" type="date"></div>
+                            <div class="field-wide"><label for="item-description">Description</label><textarea id="item-description" rows="3" placeholder="Describe the item and its use"></textarea></div>
+                        </div>
+                        <button class="button-primary" type="submit" disabled>Add to inventory</button>
+                    </form>
+                </details>
+                <div class="table-wrap" tabindex="0" role="region" aria-label="Lab inventory">
+                    <table class="inventory-table">
+                        <thead>
+                            <tr><th scope="col">Item</th><th scope="col">Condition</th><th scope="col">Availability</th><th scope="col">Expected availability</th><th scope="col">Actions</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><th scope="row">Digital multimeter<small class="row-note">Instrument · AGRM-INS-014</small></th><td>Good</td><td><span class="status status-success">Available</span></td><td>—</td><td><div class="row-actions"><button class="button-outline" type="button" disabled>Edit</button><button class="button-outline" type="button" disabled>Remove</button></div></td></tr>
+                            <tr><th scope="row">Digital caliper<small class="row-note">Instrument · AGRM-INS-019</small></th><td>Good</td><td><span class="status status-success">Available</span></td><td>—</td><td><div class="row-actions"><button class="button-outline" type="button" disabled>Edit</button><button class="button-outline" type="button" disabled>Remove</button></div></td></tr>
+                            <tr><th scope="row">Soil moisture probe<small class="row-note">Instrument · AGRM-INS-027</small></th><td>Under repair</td><td><span class="status status-neutral">Unavailable</span></td><td><time datetime="2026-12-22">22 Dec 2026</time></td><td><div class="row-actions"><button class="button-outline" type="button" disabled>Edit</button><button class="button-outline" type="button" disabled>Remove</button></div></td></tr>
+                            <tr><th scope="row">Principles of Farm Machinery<small class="row-note">Book · AGRM-BK-008</small></th><td>Good</td><td><span class="status status-pending">Issued</span></td><td><time datetime="2026-12-18">18 Dec 2026</time></td><td><button class="button-outline" type="button" disabled>Edit</button></td></tr>
+                            <tr><th scope="row">Farm Power and Machinery<small class="row-note">Book · AGRM-BK-012</small></th><td>Good</td><td><span class="status status-neutral">Reserved</span></td><td>Awaiting handover</td><td><button class="button-outline" type="button" disabled>Edit</button></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="helper-text">Removing an item from the catalog preserves its lending history.</p>
+            </section>
+
+            <section id="history" class="panel" aria-labelledby="history-title">
+                <div class="section-heading">
+                    <h2 id="history-title">Lending History</h2>
+                    <p>See issued, returned, and rejected requests across the lab.</p>
+                </div>
+                <p id="history-feedback" class="feedback" role="status"></p>
+                <form id="history-filters" class="section-toolbar filter-toolbar" aria-label="Filter lending history">
+                    <div class="field filter-name"><label for="history-search">Item name</label><input id="history-search" type="search" placeholder="Search by item name"></div>
+                    <div class="field"><label for="history-date">Expected return date</label><input id="history-date" type="date"></div>
+                    <button class="button-outline" type="submit" disabled>Apply filters</button>
+                    <button class="button-outline" type="reset" disabled>Clear</button>
+                </form>
+                <div class="table-wrap faculty-scroll lending-scroll" tabindex="0" role="region" aria-label="Lab lending history">
+                    <table class="history-table">
+                        <thead>
+                            <tr><th scope="col">Item</th><th scope="col">Scholar</th><th scope="col">Status</th><th scope="col">Issue date</th><th scope="col">Expected return</th><th scope="col">Actual return</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><th scope="row">Principles of Farm Machinery</th><td>Arjun Sen</td><td><span class="status status-success">Issued</span></td><td><time datetime="2026-12-08">8 Dec 2026</time></td><td><time datetime="2026-12-18">18 Dec 2026</time></td><td>—</td></tr>
+                            <tr><th scope="row">Soil moisture probe</th><td>Meera Rao</td><td><span class="status status-rejected">Rejected</span></td><td>—</td><td><time datetime="2026-12-12">12 Dec 2026</time></td><td>—</td></tr>
+                            <tr><th scope="row">Digital multimeter</th><td>Nisha Das</td><td><span class="status status-success">Returned</span></td><td><time datetime="2026-12-02">2 Dec 2026</time></td><td><time datetime="2026-12-09">9 Dec 2026</time></td><td><time datetime="2026-12-09">9 Dec 2026</time></td></tr>
+                            <tr><th scope="row">Digital caliper</th><td>Kavya Bose</td><td><span class="status status-success">Returned</span></td><td><time datetime="2026-12-01">1 Dec 2026</time></td><td><time datetime="2026-12-04">4 Dec 2026</time></td><td><time datetime="2026-12-04">4 Dec 2026</time></td></tr>
+                            <tr><th scope="row">Farm Power and Machinery</th><td>Rohan Patel</td><td><span class="status status-success">Returned</span></td><td><time datetime="2026-11-27">27 Nov 2026</time></td><td><time datetime="2026-12-02">2 Dec 2026</time></td><td><time datetime="2026-12-02">2 Dec 2026</time></td></tr>
+                            <tr><th scope="row">Digital multimeter</th><td>Tanya Roy</td><td><span class="status status-rejected">Rejected</span></td><td>—</td><td><time datetime="2026-11-28">28 Nov 2026</time></td><td>—</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="attendance" class="panel" aria-labelledby="attendance-title">
+                <div class="section-heading">
+                    <h2 id="attendance-title">Attendance</h2>
+                    <p>Everyone starts as present. Switch an individual scholar to absent where needed.</p>
+                </div>
+                <p id="attendance-feedback" class="feedback" role="status"></p>
+                <div class="section-toolbar">
+                    <div class="field"><label for="attendance-date">Attendance date</label><input id="attendance-date" type="date" value="2026-12-10"></div>
+                    <button class="button-outline" type="button" id="attendance-all" disabled>Mark all present</button>
+                    <button class="button-primary" type="button" id="attendance-save" disabled>Save attendance</button>
+                </div>
+                <span id="attendance-present-label" hidden>present</span>
+                <div class="table-wrap faculty-scroll attendance-scroll" tabindex="0" role="region" aria-label="Attendance marking">
+                    <table>
+                        <thead><tr><th scope="col">Scholar</th><th scope="col">Scholar ID</th><th scope="col">Attendance</th></tr></thead>
+                        <tbody>
+                            <tr>
+                                <th scope="row" id="scholar-meera">Meera Rao</th>
+                                <td>AGRM-RS-021</td>
+                                <td>
+                                    <label class="attendance-switch">
+                                        <input type="checkbox" role="switch" aria-labelledby="scholar-meera attendance-present-label" checked>
+                                        <span class="switch-track" aria-hidden="true"></span>
+                                        <span class="switch-status is-present" aria-hidden="true">Present</span>
+                                        <span class="switch-status is-absent" aria-hidden="true">Absent</span>
+                                    </label>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row" id="scholar-arjun">Arjun Sen</th>
+                                <td>AGRM-RS-024</td>
+                                <td>
+                                    <label class="attendance-switch">
+                                        <input type="checkbox" role="switch" aria-labelledby="scholar-arjun attendance-present-label" checked>
+                                        <span class="switch-track" aria-hidden="true"></span>
+                                        <span class="switch-status is-present" aria-hidden="true">Present</span>
+                                        <span class="switch-status is-absent" aria-hidden="true">Absent</span>
+                                    </label>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row" id="scholar-nisha">Nisha Das</th>
+                                <td>AGRM-RS-029</td>
+                                <td>
+                                    <label class="attendance-switch">
+                                        <input type="checkbox" role="switch" aria-labelledby="scholar-nisha attendance-present-label" checked>
+                                        <span class="switch-track" aria-hidden="true"></span>
+                                        <span class="switch-status is-present" aria-hidden="true">Present</span>
+                                        <span class="switch-status is-absent" aria-hidden="true">Absent</span>
+                                    </label>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row" id="scholar-kavya">Kavya Bose</th>
+                                <td>AGRM-RS-030</td>
+                                <td>
+                                    <label class="attendance-switch">
+                                        <input type="checkbox" role="switch" aria-labelledby="scholar-kavya attendance-present-label" checked>
+                                        <span class="switch-track" aria-hidden="true"></span>
+                                        <span class="switch-status is-present" aria-hidden="true">Present</span>
+                                        <span class="switch-status is-absent" aria-hidden="true">Absent</span>
+                                    </label>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row" id="scholar-rohan">Rohan Patel</th>
+                                <td>AGRM-RS-034</td>
+                                <td>
+                                    <label class="attendance-switch">
+                                        <input type="checkbox" role="switch" aria-labelledby="scholar-rohan attendance-present-label" checked>
+                                        <span class="switch-track" aria-hidden="true"></span>
+                                        <span class="switch-status is-present" aria-hidden="true">Present</span>
+                                        <span class="switch-status is-absent" aria-hidden="true">Absent</span>
+                                    </label>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row" id="scholar-tanya">Tanya Roy</th>
+                                <td>AGRM-RS-036</td>
+                                <td>
+                                    <label class="attendance-switch">
+                                        <input type="checkbox" role="switch" aria-labelledby="scholar-tanya attendance-present-label" checked>
+                                        <span class="switch-track" aria-hidden="true"></span>
+                                        <span class="switch-status is-present" aria-hidden="true">Present</span>
+                                        <span class="switch-status is-absent" aria-hidden="true">Absent</span>
+                                    </label>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row" id="scholar-ishan">Ishan Sharma</th>
+                                <td>AGRM-RS-041</td>
+                                <td>
+                                    <label class="attendance-switch">
+                                        <input type="checkbox" role="switch" aria-labelledby="scholar-ishan attendance-present-label" checked>
+                                        <span class="switch-track" aria-hidden="true"></span>
+                                        <span class="switch-status is-present" aria-hidden="true">Present</span>
+                                        <span class="switch-status is-absent" aria-hidden="true">Absent</span>
+                                    </label>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row" id="scholar-aditi">Aditi Nair</th>
+                                <td>AGRM-RS-045</td>
+                                <td>
+                                    <label class="attendance-switch">
+                                        <input type="checkbox" role="switch" aria-labelledby="scholar-aditi attendance-present-label" checked>
+                                        <span class="switch-track" aria-hidden="true"></span>
+                                        <span class="switch-status is-present" aria-hidden="true">Present</span>
+                                        <span class="switch-status is-absent" aria-hidden="true">Absent</span>
+                                    </label>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="assignments" class="panel" aria-labelledby="assignments-title">
+                <div class="section-heading">
+                    <h2 id="assignments-title">Assignments</h2>
+                    <p>Assign work to individual scholars or the whole lab and review incoming submissions.</p>
+                </div>
+                <p id="assignments-feedback" class="feedback" role="status"></p>
+                <details class="editor">
+                    <summary>Create an assignment</summary>
+                    <form class="editor-body" id="assignment-editor" novalidate>
+                        <div class="field-grid">
+                            <div><label for="assignment-title">Assignment title</label><input id="assignment-title" type="text" placeholder="e.g. Weekly research progress report"></div>
+                            <div><label for="assignment-deadline">Due date</label><input id="assignment-deadline" type="date"></div>
+                            <div class="field-wide"><label for="assignment-instructions">Instructions</label><textarea id="assignment-instructions" rows="3" placeholder="Describe what scholars should submit"></textarea></div>
+                        </div>
+                        <fieldset class="scholar-picker">
+                            <legend>Assign to</legend>
+                            <div class="checkbox-list">
+                                <label><input id="assignment-select-all" type="checkbox" disabled> Select all scholars</label>
+                                <label><input type="checkbox"> Meera Rao</label>
+                                <label><input type="checkbox"> Arjun Sen</label>
+                                <label><input type="checkbox"> Nisha Das</label>
+                            </div>
+                        </fieldset>
+                        <button class="button-primary" type="submit" disabled>Publish assignment</button>
+                    </form>
+                </details>
+                <div class="table-wrap" tabindex="0" role="region" aria-label="Assignments and submissions">
+                    <table class="review-table">
+                        <thead><tr><th scope="col">Assignment</th><th scope="col">Scholar</th><th scope="col">Submission</th><th scope="col">Review</th><th scope="col">Actions</th></tr></thead>
+                        <tbody>
+                            <tr><th scope="row">Weekly research progress report<small class="row-note">Due 16 Dec 2026</small></th><td>Meera Rao</td><td><span class="status status-pending">Not submitted</span></td><td>Awaiting submission</td><td>—</td></tr>
+                            <tr><th scope="row">Field test observations<small class="row-note">Due 5 Dec 2026</small></th><td>Arjun Sen</td><td><span class="status status-success">Submitted</span></td><td><span class="status status-neutral">Unchecked</span></td><td><div class="row-actions"><button class="button-outline" type="button" disabled>View file</button><button class="button-primary" type="button" disabled>Mark checked</button></div></td></tr>
+                            <tr><th scope="row">Field test observations<small class="row-note">Due 5 Dec 2026</small></th><td>Nisha Das</td><td><span class="status status-success">Submitted</span></td><td><span class="status status-success">Checked</span></td><td><div class="row-actions"><button class="button-outline" type="button" disabled>View file</button><button class="button-outline" type="button" disabled>Mark unchecked</button></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="materials" class="panel" aria-labelledby="materials-title">
+                <div class="section-heading">
+                    <h2 id="materials-title">Shared Materials</h2>
+                    <p>Publish reference documents for all research scholars.</p>
+                </div>
+                <p id="materials-feedback" class="feedback" role="status"></p>
+                <details class="editor">
+                    <summary>Share a material</summary>
+                    <form class="editor-body" id="material-editor" novalidate>
+                        <div class="field-grid">
+                            <div><label for="material-title">Material title</label><input id="material-title" type="text" placeholder="e.g. Lab safety guidelines"></div>
+                            <div><label for="material-file">Choose a file</label><input id="material-file" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx" aria-describedby="material-formats" disabled></div>
+                        </div>
+                        <p id="material-formats" class="helper-text">Accepted formats include PDF, Word, and PowerPoint.</p>
+                        <button class="button-primary" type="submit" disabled>Publish material</button>
+                    </form>
+                </details>
+                <form id="materials-filters" class="section-toolbar filter-toolbar" aria-label="Filter shared materials">
+                    <div class="field filter-name"><label for="materials-search">Material name</label><input id="materials-search" type="search" placeholder="Search by material name"></div>
+                    <div class="field"><label for="materials-from">Uploaded from</label><input id="materials-from" type="date"></div>
+                    <div class="field"><label for="materials-to">Uploaded to</label><input id="materials-to" type="date"></div>
+                    <button class="button-outline" type="submit" disabled>Apply filters</button>
+                    <button class="button-outline" type="reset" disabled>Clear</button>
+                </form>
+                <div class="table-wrap faculty-scroll materials-scroll" tabindex="0" role="region" aria-label="Uploaded materials">
+                    <ul class="material-list">
+                        <li>
+                            <span class="file-type">PDF</span>
+                            <div class="material-name"><strong>Lab safety guidelines</strong><small>Uploaded <time datetime="2026-12-09">9 Dec 2026</time></small></div>
+                            <button class="button-outline" type="button" disabled>View file</button>
+                        </li>
+                        <li>
+                            <span class="file-type">DOCX</span>
+                            <div class="material-name"><strong>Research report template</strong><small>Uploaded <time datetime="2026-12-08">8 Dec 2026</time></small></div>
+                            <button class="button-outline" type="button" disabled>View file</button>
+                        </li>
+                        <li>
+                            <span class="file-type">PPTX</span>
+                            <div class="material-name"><strong>Field equipment orientation</strong><small>Uploaded <time datetime="2026-12-07">7 Dec 2026</time></small></div>
+                            <button class="button-outline" type="button" disabled>View file</button>
+                        </li>
+                        <li>
+                            <span class="file-type">PDF</span>
+                            <div class="material-name"><strong>Soil sampling protocol</strong><small>Uploaded <time datetime="2026-12-05">5 Dec 2026</time></small></div>
+                            <button class="button-outline" type="button" disabled>View file</button>
+                        </li>
+                        <li>
+                            <span class="file-type">DOCX</span>
+                            <div class="material-name"><strong>Field observation sheet</strong><small>Uploaded <time datetime="2026-12-03">3 Dec 2026</time></small></div>
+                            <button class="button-outline" type="button" disabled>View file</button>
+                        </li>
+                        <li>
+                            <span class="file-type">PPTX</span>
+                            <div class="material-name"><strong>Sensor calibration briefing</strong><small>Uploaded <time datetime="2026-12-01">1 Dec 2026</time></small></div>
+                            <button class="button-outline" type="button" disabled>View file</button>
+                        </li>
+                        <li>
+                            <span class="file-type">PDF</span>
+                            <div class="material-name"><strong>Instrument handling guide</strong><small>Uploaded <time datetime="2026-11-28">28 Nov 2026</time></small></div>
+                            <button class="button-outline" type="button" disabled>View file</button>
+                        </li>
+                        <li>
+                            <span class="file-type">DOCX</span>
+                            <div class="material-name"><strong>Experiment log template</strong><small>Uploaded <time datetime="2026-11-25">25 Nov 2026</time></small></div>
+                            <button class="button-outline" type="button" disabled>View file</button>
+                        </li>
+                    </ul>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <dialog id="faculty-action-dialog" aria-labelledby="faculty-action-dialog-title" aria-describedby="faculty-action-dialog-summary">
+        <form id="faculty-action-dialog-form" novalidate>
+            <h2 id="faculty-action-dialog-title">Confirm action</h2>
+            <p id="faculty-action-dialog-summary"></p>
+            <div class="field loan-option" id="loan-due-field" hidden>
+                <label for="loan-expected-return">Expected return date</label><input id="loan-expected-return" type="date">
+            </div>
+            <div class="field loan-option" id="loan-condition-field" hidden>
+                <label for="loan-return-condition">Return condition</label>
+                <select id="loan-return-condition"><option>Good</option><option>Under repair</option></select>
+            </div>
+            <div class="field loan-option" id="loan-availability-field" hidden>
+                <label for="loan-available-date">Expected availability after repair</label><input id="loan-available-date" type="date">
+            </div>
+            <p id="faculty-action-dialog-feedback" class="feedback" role="status"></p>
+            <div class="row-actions dialog-actions">
+                <button class="button-primary" type="submit" id="faculty-action-dialog-submit">Confirm</button>
+                <button class="button-outline" type="button" id="faculty-action-dialog-cancel" autofocus>Cancel</button>
+            </div>
+        </form>
+    </dialog>
+</body>
+</html>
