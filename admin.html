@@ -4,28 +4,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AGRM | Internship Admin Dashboard</title>
-    <link rel="stylesheet" href="admin.css">
+    <title>A-RM'S LAB Faculty Login</title>
+    <link rel="stylesheet" href="admin.css?v=login-buttons-2">
 </head>
 
-<body>
+<body data-login-role="faculty">
     <header class="admin-header">
-        <h1>AGRM Internship Dashboard</h1>
-        <p>Manage student internship applications</p>
+        <h1>A-RM'S LAB Faculty Login</h1>
     </header>
     <section id="loginSection" class="login-section">
     <div class="login-card">
-        <h2>AGRM Admin Login</h2>
-        <p>Authorized Faculty and Administrator Access</p>
+        <h2>Enter Credentials</h2>
 
-<form id="loginForm">
+<form id="loginForm" method="post">
     <label for="username">Username</label>
-    <input type="text" id="username"
-           placeholder="Enter username" required>
+    <input type="email" id="username"
+           placeholder="Enter registered email" autocomplete="username"
+           autocapitalize="none" spellcheck="false" required>
 
     <label for="password">Password</label>
     <input type="password" id="password"
-           placeholder="Enter password" required>
+           placeholder="Enter password" autocomplete="current-password" required>
 
     <button type="submit">Login</button>
 
@@ -34,13 +33,17 @@
         Forgot Password?
     </button>
 
-    <p id="loginMessage"></p>
+    <button type="button" id="switchAccountButton" hidden>Switch accounts</button>
+    <p id="loginMessage" role="status"></p>
 </form>
+        <a class="login-home-link" href="index.html">Back to A-RM’s LAB</a>
+    </div>
+    </section>
 
-    <main class="admin-container">
+    <main class="admin-container" hidden>
         <section class="dashboard-welcome">
     <div>
-        <h2>Welcome to AGRM Admin</h2>
+        <h2>Welcome to A-RM’s LAB Admin</h2>
         <p>Monitor and manage internship applications in one place.</p>
     </div>
 
@@ -127,6 +130,7 @@
     </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
+<script src="lab-auth.js"></script>
 <script src="admin.js"></script>
 </body>
 </html>

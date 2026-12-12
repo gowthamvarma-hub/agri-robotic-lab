@@ -1,0 +1,15 @@
+AGRM portal migration status
+
+Official project reference: lxtcqdzmzausfmjqevxd
+
+The project operator reports applying all three files in the Supabase SQL
+Editor, in the order below, and passing the verification block for each file.
+
+1. migrations/20261210000100_agrm_portal_schema.sql
+2. migrations/20261210000200_agrm_portal_workflows.sql
+3. migrations/20261210000300_agrm_portal_storage.sql
+
+These are the applied source files. Manual application through the SQL Editor
+does not by itself record versions in the Supabase CLI migration ledger. Check
+the project's migration history with its owner before running a CLI migration
+push. No schema changes or ledger repair were performed for portal integration.

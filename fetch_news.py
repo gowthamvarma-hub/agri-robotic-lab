@@ -81,6 +81,11 @@ for url in RSS_URLS:
         print(f"Unexpected error: {error}")
 
 
+if not articles:
+    raise SystemExit(
+        "No agriculture news articles were fetched. Keeping the existing news.json."
+    )
+
 # Keep only 12 articles
 articles = articles[:12]
 

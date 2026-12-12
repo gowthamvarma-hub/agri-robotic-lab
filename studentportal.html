@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>A-RM’s LAB Student Portal</title>
+    <link rel="stylesheet" href="studentportal.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+    <script src="supabase-config.js" defer></script>
+    <script src="lab-auth.js" defer></script>
+    <script src="facultyportal-data.js" defer></script>
+    <script src="studentportal-file-preview.js" defer></script>
+    <script src="portal-materials.js" defer></script>
+    <script src="studentportal.js" defer></script>
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="portal-header">
+        <div class="header-inner">
+            <a class="brand" href="#overview">A-RM’s LAB Student Portal</a>
+            <span class="header-caption" id="scholar-caption" hidden>Scholar: <span id="scholar-name"></span></span>
+            <button id="portal-logout" class="button-outline" type="button" hidden>Log out</button>
+        </div>
+    </header>
+
+    <section id="portal-access" class="panel portal-access" aria-labelledby="portal-access-title">
+        <h1 id="portal-access-title">Portal access</h1>
+        <p id="portal-access-message" role="status">Checking portal access…</p>
+        <button id="portal-retry" class="button-outline" type="button">Check again</button>
+        <a class="button-outline" href="scholar-login.html">Go to sign-in</a>
+        <noscript>Enable JavaScript to use this portal.</noscript>
+    </section>
+    <div class="portal-layout" hidden>
+        <nav class="portal-nav" aria-label="Student portal">
+            <a href="#overview">Overview</a>
+            <a href="#attendance">Attendance</a>
+            <a href="#assignments">Assignments</a>
+            <a href="#materials">Shared Materials</a>
+            <a href="#lending">Lab Lending</a>
+            <a href="#lending-history">Lending History</a>
+        </nav>
+
+        <main id="main">
+            <section id="overview" aria-labelledby="overview-title">
+                <div class="page-intro">
+                    <h1 id="overview-title">Student Dashboard</h1>
+                    <p>Track your attendance, lab work, and lending requests.</p>
+                </div>
+                <div class="portal-refresh">
+                    <button id="portal-refresh" class="button-outline" type="button" hidden>Refresh</button>
+                    <p id="portal-status" class="feedback" role="status"></p>
+                </div>
+                <div class="overview-grid">
+                    <a class="stat-card" href="#attendance">
+                        <span>Attendance</span>
+                        <strong id="attendance-overview-percent">—</strong>
+                        <small id="attendance-overview-summary">No attendance recorded</small>
+                    </a>
+                    <a class="stat-card" href="#assignments">
+                        <span>Assignments due</span>
+                        <strong id="assignment-due-count">—</strong>
+                        <small id="assignment-next-due"></small>
+                    </a>
+                    <a class="stat-card" href="#lending-history">
+                        <span>Active loans</span>
+                        <strong>—</strong>
+                        <small></small>
+                    </a>
+                </div>
+            </section>
+
+            <section id="attendance" class="panel" aria-labelledby="attendance-title">
+                <div class="section-heading">
+                    <h2 id="attendance-title">Attendance</h2>
+                    <p>Attendance recorded by faculty.</p>
+                </div>
+                <div class="attendance-layout">
+                    <div>
+                        <div class="progress-label">
+                            <label for="attendance-progress">Attendance percentage</label>
+                            <strong id="attendance-percent" aria-live="polite">—</strong>
+                        </div>
+                        <progress id="attendance-progress" value="0" max="100" hidden></progress>
+                    </div>
+                    <dl class="inline-metrics">
+                        <div><dt>Present</dt><dd id="attendance-present-days">0 days</dd></div>
+                        <div><dt>Absent</dt><dd id="attendance-absent-days">0 days</dd></div>
+                    </dl>
+                </div>
+            </section>
+
+            <section id="assignments" class="panel" aria-labelledby="assignments-title">
+                <div class="section-heading">
+                    <h2 id="assignments-title">Assignments</h2>
+                    <p>View deadlines, submit your work, and follow faculty review.</p>
+                </div>
+                <div class="table-wrap" tabindex="0" role="region" aria-label="Assigned work">
+                    <table>
+                        <thead>
+                            <tr><th scope="col">Assignment</th><th scope="col">Due date</th><th scope="col">Submission</th><th scope="col">Review</th><th scope="col">Action</th></tr>
+                        </thead>
+                        <tbody id="student-assignment-rows">
+                        </tbody>
+                    </table>
+                </div>
+                <p class="helper-text">Accepted formats include PDF, Word, and PowerPoint.</p>
+                <p id="assignment-file-feedback" class="feedback" role="status"></p>
+            </section>
+
+            <section id="materials" class="panel" aria-labelledby="materials-title">
+                <div class="section-heading">
+                    <h2 id="materials-title">Shared Materials</h2>
+                    <p>Reference files shared by lab faculty.</p>
+                </div>
+                <p id="materials-feedback" class="feedback" role="status"></p>
+                <ul class="material-list">
+                </ul>
+            </section>
+
+            <section id="lending" class="panel" aria-labelledby="lending-title">
+                <div class="section-heading">
+                    <h2 id="lending-title">Lab Lending</h2>
+                    <p>Browse the lab catalog and check whether an item can be borrowed.</p>
+                </div>
+                <div class="catalog-toolbar">
+                    <div class="search-field">
+                        <label for="catalog-search">Search the catalog</label>
+                        <input id="catalog-search" type="search" placeholder="Enter an instrument or book name" aria-controls="catalog" disabled>
+                    </div>
+                    <a id="catalog-browse" class="button-outline" href="#catalog">Browse all items</a>
+                </div>
+                <p id="catalog-feedback" class="feedback" role="status"></p>
+                <ul id="catalog" class="catalog-grid" aria-label="Lab catalog"></ul>
+                <noscript>Enable JavaScript to browse the lab catalog.</noscript>
+            </section>
+
+            <section id="lending-history" class="panel" aria-labelledby="history-title">
+                <div class="section-heading">
+                    <h2 id="history-title">My Lending History</h2>
+                    <p>Track your requests, issue dates, and expected returns.</p>
+                </div>
+                <div class="table-wrap" tabindex="0" role="region" aria-label="Your lending requests">
+                    <table>
+                        <thead>
+                            <tr><th scope="col">Item</th><th scope="col">Status</th><th scope="col">Issue date</th><th scope="col">Expected return</th><th scope="col">Actual return</th></tr>
+                        </thead>
+                        <tbody id="loan-history-rows">
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <dialog id="student-assignment-dialog" aria-labelledby="student-assignment-title">
+        <form id="student-assignment-form" novalidate>
+            <h2 id="student-assignment-title">Submit assignment</h2>
+            <p id="student-assignment-name"></p>
+            <label for="assignment-file">Choose a file</label>
+            <input id="assignment-file" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx" aria-describedby="assignment-formats" required>
+            <p id="assignment-formats" class="helper-text">Accepted formats include PDF, Word, and PowerPoint.</p>
+            <p id="student-assignment-error" class="feedback" role="status"></p>
+            <section id="assignment-file-preview" class="submission-preview" aria-label="Selected file preview" hidden>
+                <div class="submission-preview-bar">
+                    <div class="submission-preview-file">
+                        <strong id="assignment-preview-name"></strong>
+                        <span id="assignment-preview-size"></span>
+                    </div>
+                    <a id="assignment-preview-open" class="button-outline">Open original</a>
+                </div>
+                <p id="assignment-preview-message" class="helper-text" role="status"></p>
+                <section id="assignment-pdf-preview" class="pdf-preview" aria-label="Selected PDF preview" hidden>
+                    <div class="pdf-preview-toolbar" role="group" aria-label="PDF controls">
+                        <button data-pdf-control="prev" type="button" aria-label="Previous PDF page">Previous</button>
+                        <span data-pdf-page role="status"></span>
+                        <button data-pdf-control="next" type="button" aria-label="Next PDF page">Next</button>
+                        <button data-pdf-control="less" type="button" aria-label="Zoom out">−</button>
+                        <button data-pdf-control="more" type="button" aria-label="Zoom in">+</button>
+                    </div>
+                    <div class="submission-preview-pane pdf-pages" tabindex="0" role="region" aria-label="PDF page"></div>
+                </section>
+                <div id="assignment-office-preview" class="submission-preview-pane office-preview" role="region" aria-label="Document text preview" tabindex="0" hidden></div>
+            </section>
+            <div class="assignment-actions">
+                <button id="student-assignment-submit" class="button-primary" type="submit" disabled>Submit assignment</button>
+                <button id="student-assignment-cancel" class="button-outline" type="button">Cancel</button>
+            </div>
+        </form>
+    </dialog>
+
+    <template id="catalog-card-template">
+        <li>
+            <article class="catalog-card">
+                <h3></h3>
+                <p class="item-description"></p>
+                <dl class="item-details">
+                    <div><dt>Availability</dt><dd><span class="status"></span></dd></div>
+                    <div><dt>Condition</dt><dd class="item-condition"></dd></div>
+                </dl>
+                <a class="catalog-link">View details</a>
+            </article>
+        </li>
+    </template>
+
+    <template id="item-view-template">
+        <section class="panel item-view">
+            <a class="back-link" href="#lending">Back to lab lending</a>
+            <h1></h1>
+            <p class="item-view-status"></p>
+            <div class="request-fields">
+                <p class="item-description"></p>
+                <p>Inventory ID <strong class="inventory-id"></strong></p>
+                <p class="availability-note" hidden>Expected availability <strong></strong></p>
+            </div>
+            <form class="request-fields" novalidate>
+                <label>Expected return date</label>
+                <input name="expectedReturn" type="date" required>
+                <button class="button-primary" type="submit">Request issue</button>
+                <small>Faculty approval is required.</small>
+                <p class="feedback" role="status"></p>
+            </form>
+            <a class="history-link" href="#lending-history" hidden>View lending history</a>
+        </section>
+    </template>
+
+</body>
+</html>

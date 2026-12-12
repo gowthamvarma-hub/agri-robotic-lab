@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Scholar Login | A-RM’s LAB</title>
+    <link rel="stylesheet" href="admin.css?v=login-buttons-2">
+</head>
+<body data-login-role="scholar">
+    <header class="admin-header">
+        <h1>A-RM’s LAB Scholar Portal</h1>
+    </header>
+    <main class="login-section">
+        <div class="login-card">
+            <h2>Scholar Login</h2>
+            <form id="loginForm" method="post">
+                <label for="username">Username</label>
+                <input id="username" type="email" placeholder="Enter registered email"
+                       autocomplete="username" autocapitalize="none" spellcheck="false" required>
+                <label for="password">Password</label>
+                <input id="password" type="password" placeholder="Enter password"
+                       autocomplete="current-password" required>
+                <button id="togglePassword" type="button" aria-controls="password" aria-pressed="false">Show password</button>
+                <button type="submit">Login</button>
+                <button id="forgotPasswordButton" type="button">Forgot Password?</button>
+                <button id="switchAccountButton" type="button" hidden>Switch accounts</button>
+                <p id="loginMessage" role="status"></p>
+            </form>
+            <a class="login-home-link" href="index.html">Back to A-RM’s LAB</a>
+        </div>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+    <script src="supabase-config.js" defer></script>
+    <script src="lab-auth.js" defer></script>
+    <script src="admin.js" defer></script>
+</body>
+</html>

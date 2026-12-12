@@ -1,0 +1,36 @@
+
+supabase/.temp/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Private keys
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local dependencies
+node_modules/
+
+# Supabase local files
+supabase/.branches/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Private keys
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local dependencies
+node_modules/
+
+# Supabase local files
+supabase/.branches/
