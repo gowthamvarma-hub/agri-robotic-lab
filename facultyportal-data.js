@@ -1,267 +1,287 @@
 "use strict";
 
-(() => {
-    const activeStatuses = new Set(["approved", "issued"]);
-    const queueStatuses = new Set(["pending", ...activeStatuses]);
+const Portal = (() => {
+    const get = (id) => document.getElementById(id);
+    const client = window.agrmSupabase;
+    const buckets = { submission: "agrm-assignment-submissions", material: "agrm-shared-materials" };
+    const mime = {
+        pdf: "application/pdf",
+        doc: "application/msword",
+        docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        ppt: "application/vnd.ms-powerpoint",
+        pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+    };
+    const ist = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit"
+    });
+    const displayDate = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" });
+    const titles = { available: "Available", reserved: "Reserved", issued: "Issued", unavailable: "Unavailable" };
+    const conditionLabel = (condition) => condition === "good" ? "Good" : "Under repair";
 
     function dateKey(value = new Date()) {
-        return [String(value.getFullYear()).padStart(4, "0"),
-            String(value.getMonth() + 1).padStart(2, "0"),
-            String(value.getDate()).padStart(2, "0")].join("-");
+        const parts = Object.fromEntries(ist.formatToParts(value).map(({ type, value }) => [type, value]));
+        return parts.year + "-" + parts.month + "-" + parts.day;
     }
 
     function isDate(value) {
-        if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-        const date = new Date(value + "T00:00:00");
-        return Number.isFinite(date.getTime()) && dateKey(date) === value;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+        const date = new Date(value + "T00:00:00Z");
+        return Number.isFinite(+date) && date.toISOString().slice(0, 10) === value;
+    }
+
+    function formatDate(value) {
+        if (!value) return "—";
+        const key = isDate(value) ? value : dateKey(new Date(value));
+        return displayDate.format(new Date(key + "T00:00:00Z"));
     }
 
     function validateDate(value, minimum, label) {
         if (!isDate(value)) throw new Error("Enter a valid " + label + ".");
-        if (minimum && value < minimum) throw new Error(label[0].toUpperCase() + label.slice(1) + " must be today or later.");
+        if (minimum && value < minimum) throw new Error("The " + label + " must be today or later (IST).");
         return value;
     }
 
     function requiredText(value, label) {
-        const text = value.trim();
-        if (!text) throw new Error("Enter " + label + ".");
-        return text;
+        if (!value.trim()) throw new Error("Enter " + label + ".");
+        return value.trim();
+    }
+
+    function matchesFilter(name, date, { term = "", from = "", to = "" } = {}) {
+        return name.toLowerCase().includes(term.trim().toLowerCase()) &&
+            (!from || date >= from) && (!to || date <= to);
+    }
+
+    function extension(name) {
+        return name.split(".").at(-1).toLowerCase();
     }
 
     function validateFile(file) {
-        if (!file || !/\.(pdf|docx?|pptx?)$/i.test(file.name)) {
-            throw new Error("Choose a PDF, Word document, or PowerPoint presentation.");
+        if (!file || !Object.hasOwn(mime, extension(file.name)) || !file.name.includes(".")) {
+            throw new Error("Choose a PDF, Word, or PowerPoint document.");
         }
-        if (!file.size) throw new Error("The selected file is empty.");
-    }
-
-    let submissionDatabase;
-
-    function openSubmissionDatabase() {
-        if (!submissionDatabase) {
-            submissionDatabase = new Promise((resolve, reject) => {
-                if (!globalThis.indexedDB) {
-                    reject(new Error("Assignment file storage is unavailable. Open both portals through Live Server."));
-                    return;
-                }
-                const request = indexedDB.open("agrm-portal-assignment-files", 1);
-                request.onupgradeneeded = () => request.result.createObjectStore("submissions", { keyPath: "id" });
-                request.onsuccess = () => {
-                    const db = request.result;
-                    db.onversionchange = () => {
-                        db.close();
-                        submissionDatabase = null;
-                    };
-                    resolve(db);
-                };
-                request.onerror = () => reject(new Error("The browser could not open assignment file storage."));
-            }).catch((error) => {
-                submissionDatabase = null;
-                throw error;
-            });
+        if (!file.size || file.size > 10 * 1024 * 1024) {
+            throw new Error("The document must be non-empty and at most 10 MiB.");
         }
-        return submissionDatabase;
+        return extension(file.name);
     }
 
-    async function submissionTransaction(mode, operation) {
-        const db = await openSubmissionDatabase();
-        return new Promise((resolve, reject) => {
-            const transaction = db.transaction("submissions", mode);
-            const request = operation(transaction.objectStore("submissions"));
-            transaction.oncomplete = () => resolve(request.result);
-            transaction.onabort = () => reject(new Error("The browser could not save or read the assignment file."));
-        });
+    async function result(promise) {
+        const { data, error } = await promise;
+        if (error) {
+            const problem = new Error(error.message || "The request could not be completed.");
+            problem.code = error.code || error.error;
+            problem.status = error.statusCode || error.status;
+            throw problem;
+        }
+        return data;
     }
 
-    function submissionId(assignmentId, scholarId) {
-        return assignmentId + ":" + scholarId;
+    const rpc = (name, args = {}) => result(client.rpc("agrm_" + name, args));
+    const from = (table) => client.from("agrm_" + table);
+
+    async function pages(query) {
+        const rows = [];
+        const size = 500;
+        while (true) {
+            const page = await result(query().range(rows.length, rows.length + size - 1));
+            rows.push(...page);
+            if (page.length < size) return rows;
+        }
     }
 
-    async function listSubmissions() {
-        const records = await submissionTransaction("readonly", (store) => store.getAll());
-        return records.map(({ file, ...record }) => ({ ...record, fileName: file.name }));
+    function rows(table, columns, order, filter = (query) => query) {
+        return pages(() => order.reduce((query, key) => query.order(key), filter(from(table).select(columns))));
     }
 
-    function saveSubmission(assignmentId, scholarId, file) {
-        validateFile(file);
-        return submissionTransaction("readwrite", (store) => store.put({
-            id: submissionId(assignmentId, scholarId), assignmentId, scholarId, file,
-            revision: crypto.randomUUID(), checked: false
+    async function catalog() {
+        const [equipment, availability] = await Promise.all([
+            rows("equipment", "id,asset_code,name,item_type,description,condition,expected_available_on", ["name", "id"],
+                (query) => query.is("archived_at", null)),
+            pages(() => client.rpc("agrm_equipment_availability", {}, { get: true }).order("equipment_id"))
+        ]);
+        const byId = new Map(availability.map((entry) => [entry.equipment_id, entry]));
+        return equipment.map((item) => ({
+            ...item,
+            availability: titles[byId.get(item.id)?.availability] || "Unavailable",
+            availableDate: byId.get(item.id)?.expected_available_on || null
         }));
     }
 
-    async function setSubmissionReview(id, revision, checked) {
-        let changed = false;
-        await submissionTransaction("readwrite", (store) => {
-            const request = store.get(id);
-            request.addEventListener("success", () => {
-                const current = request.result;
-                if (!current || current.revision !== revision) return;
-                store.put({ ...current, checked });
-                changed = true;
-            });
-            return request;
-        });
-        if (!changed) throw new Error("This submission changed. Download the current file before reviewing it.");
+    const materials = () => rows("shared_materials", "id,title,object_path,original_name,published_at", ["published_at", "id"]);
+
+    // Retain the path in memory so retrying finalization can reuse the uploaded object.
+    function stageFile(kind, prefix, file) {
+        const ext = validateFile(file);
+        const path = prefix + "/" + crypto.randomUUID() + "." + ext;
+        // Multipart uploads use the Blob type, which browsers may omit for Office files.
+        const content = file.slice(0, file.size, mime[ext]);
+        let uploaded = false;
+        return {
+            path,
+            async upload() {
+                if (uploaded) return;
+                try {
+                    await result(client.storage.from(buckets[kind]).upload(path, content, {
+                        contentType: mime[ext], cacheControl: "0", upsert: false
+                    }));
+                } catch (error) {
+                    // A retry can encounter the object from an upload whose response was lost.
+                    if (Number(error.status) !== 409 &&
+                        !["Duplicate", "ResourceAlreadyExists", "KeyAlreadyExists"].includes(error.code)) throw error;
+                }
+                uploaded = true;
+            }
+        };
     }
 
-    async function downloadSubmission(id, revision, downloadName = "") {
-        const submission = await submissionTransaction("readonly", (store) => store.get(id));
-        if (!submission || submission.revision !== revision) {
-            throw new Error("This submission changed. Select its current file and try again.");
-        }
-        const originalName = submission.file.name;
-        const extensionStart = originalName.lastIndexOf(".");
-        const extension = extensionStart >= 0 ? originalName.slice(extensionStart) : "";
-        const safeName = downloadName.replace(/[<>:"/\\|?*\u0000-\u001f]/g, " ")
-            .replace(/\s+/g, " ").trim().slice(0, 180)
-            .replace(/[\uD800-\uDBFF]$/, "").replace(/[. ]+$/, "");
-        const url = URL.createObjectURL(submission.file);
+    const fetchFile = (kind, path) => result(client.storage.from(buckets[kind]).download(path));
+
+    function saveBlob(blob, name) {
+        const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = url;
-        link.download = safeName ? safeName + extension : originalName;
+        link.download = name.replace(/[<>:"/\\|?*\x00-\x1f]/g, "_");
         document.body.append(link);
         link.click();
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 30000);
     }
 
-    function watchSubmissions(refresh) {
-        const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel("agrm-assignment-submissions") : null;
-        channel?.addEventListener("message", refresh);
-        window.addEventListener("focus", refresh);
-        return () => channel?.postMessage("changed");
-    }
+    function start(role, load, clear) {
+        const layout = document.querySelector(".portal-layout");
+        const live = get("portal-status");
+        const access = get("portal-access");
+        const message = get("portal-access-message");
+        const refreshButton = get("portal-refresh");
+        const logout = get("portal-logout");
+        let ticket = 0;
+        let pending = false;
+        let queued = false;
+        let userId = null;
+        let signingOut = false;
 
-    function activeLoan(state, itemId) {
-        return state.loans.find((loan) => loan.itemId === itemId && activeStatuses.has(loan.status));
-    }
+        function lockView() {
+            layout.hidden = true;
+            access.hidden = false;
+            refreshButton.hidden = true;
+            live.textContent = "";
+            clear();
+        }
 
-    function inventoryStatus(state, item) {
-        if (item.archived) return "Removed";
-        const loan = activeLoan(state, item.id);
-        if (loan) return loan.status === "issued" ? "Issued" : "Reserved";
-        return item.condition === "Under repair" ? "Unavailable" : "Available";
-    }
-
-    function reviewLoan(state, loanId, action, options = {}) {
-        const today = options.today || dateKey();
-        const loan = state.loans.find((entry) => entry.id === loanId);
-        if (!loan) throw new Error("This request is no longer available.");
-        const item = state.items.find((entry) => entry.id === loan.itemId);
-        if (!item) throw new Error("The requested item could not be found.");
-
-        switch (action) {
-            case "approve":
-                if (loan.status !== "pending") throw new Error("Only pending requests can be approved.");
-                if (inventoryStatus(state, item) !== "Available") {
-                    throw new Error("This item is unavailable or already reserved.");
+        async function refresh({ foreground = false } = {}) {
+            if (signingOut) return;
+            if (!client) {
+                message.textContent = "The Supabase connection could not load. Reload the page and try again.";
+                return;
+            }
+            if (pending) {
+                if (foreground) queued = true;
+                return;
+            }
+            pending = true;
+            const generation = ticket;
+            const current = () => generation === ticket;
+            if (foreground && !layout.hidden) live.textContent = "Refreshing…";
+            let authorized = false;
+            try {
+                const user = await LabAuth.user();
+                if (!current()) return;
+                if (!user) {
+                    userId = null;
+                    lockView();
+                    logout.hidden = true;
+                    location.replace(LabAuth.loginURL(role, "expired"));
+                    return;
                 }
-                loan.status = "approved";
-                break;
-            case "reject":
-                if (loan.status !== "pending") throw new Error("Only pending requests can be rejected.");
-                loan.status = "rejected";
-                break;
-            case "issue":
-                if (loan.status !== "approved") throw new Error("Approve the request before issuing the item.");
-                if (item.archived || item.condition !== "Good" || activeLoan(state, item.id)?.id !== loan.id) {
-                    throw new Error("This item cannot be issued in its current condition or reservation state.");
+                if (userId && user.id !== userId) lockView();
+                userId = user.id;
+                logout.hidden = false;
+                const identities = await LabAuth.identities();
+                if (!current()) return;
+                const identity = identities.find((entry) => entry.portal_role === role);
+                if (!identity) {
+                    lockView();
+                    message.textContent = "This signed-in account has no active " + role + " portal access. Contact the lab administrator.";
+                    return;
                 }
-                loan.expectedReturn = validateDate(options.expectedReturn || loan.expectedReturn, today, "expected return date");
-                loan.issued = today;
-                loan.status = "issued";
-                break;
-            case "return":
-                if (loan.status !== "issued") throw new Error("Only issued items can be returned.");
-                if (today < loan.issued) throw new Error("Return date cannot be before the issue date.");
-                if (!["Good", "Under repair"].includes(options.condition)) throw new Error("Select the return condition.");
-                item.condition = options.condition;
-                item.availableDate = options.condition === "Under repair" && options.availableDate
-                    ? validateDate(options.availableDate, today, "expected availability date") : "";
-                loan.returned = today;
-                loan.status = "returned";
-                break;
-            default:
-                throw new Error("Unknown lending action.");
+                authorized = true;
+                await load(identity, current);
+                if (!current()) return;
+                layout.hidden = false;
+                access.hidden = true;
+                refreshButton.hidden = false;
+                live.textContent = "";
+            } catch (error) {
+                if (!current()) return;
+                if (!authorized || error.code === "42501" || Number(error.status) === 401 || Number(error.status) === 403) lockView();
+                const text = "Could not refresh portal data. " + (error.message || "Try again.");
+                if (layout.hidden) message.textContent = text;
+                else live.textContent = text;
+            } finally {
+                pending = false;
+                if (queued) {
+                    queued = false;
+                    void refresh();
+                }
+            }
         }
-        return loan;
-    }
 
-    function saveItem(state, values, editingId = "", today = dateKey()) {
-        const name = requiredText(values.name, "an item name");
-        const id = requiredText(values.id, "an inventory ID").toUpperCase();
-        if (!["Instrument", "Book"].includes(values.type)) throw new Error("Select an item type.");
-        if (!["Good", "Under repair"].includes(values.condition)) throw new Error("Select an item condition.");
-        const existing = state.items.find((item) => item.id === editingId && !item.archived);
-        if (editingId && !existing) throw new Error("This inventory record no longer exists.");
-        if (existing && id !== existing.id) throw new Error("Inventory IDs cannot change after creation.");
-        if (!existing && state.items.some((item) => item.id === id)) throw new Error("This inventory ID is already in use.");
-        if (existing && activeLoan(state, id) && values.condition !== existing.condition) {
-            throw new Error("Record the return before changing this item's condition.");
+        if (client) {
+            client.auth.onAuthStateChange((event, session) => {
+                if (signingOut) return;
+                if (event === "INITIAL_SESSION" || event === "TOKEN_REFRESHED") return;
+                if (event === "SIGNED_IN" && session?.user?.id === userId) return;
+                ticket += 1;
+                userId = session?.user?.id ?? null;
+                logout.hidden = true;
+                lockView();
+                message.textContent = "Checking portal access…";
+                setTimeout(() => refresh({ foreground: true }), 0);
+            });
         }
-        const availableDate = values.condition === "Under repair" && values.availableDate
-            ? validateDate(values.availableDate, today, "expected availability date") : "";
-        const record = { id, name, type: values.type, condition: values.condition, availableDate, description: values.description.trim() };
-        if (existing) Object.assign(existing, record);
-        else state.items.unshift(record);
-        return record;
+
+        logout.addEventListener("click", async () => {
+            if (signingOut) return;
+            signingOut = true;
+            ticket += 1;
+            logout.disabled = true;
+            lockView();
+            message.textContent = "Signing out…";
+            try {
+                const { error } = await client.auth.signOut({ scope: "local" });
+                if (error) throw error;
+                userId = null;
+                logout.hidden = true;
+                location.replace(LabAuth.loginURL(role, "signedout"));
+            } catch {
+                signingOut = false;
+                logout.disabled = false;
+                message.textContent = "Could not sign out. Try Log out again.";
+            }
+        });
+
+        refreshButton.addEventListener("click", () => refresh({ foreground: true }));
+        get("portal-retry").addEventListener("click", () => {
+            message.textContent = "Checking portal access…";
+            void refresh({ foreground: true });
+        });
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden) void refresh();
+        });
+        window.addEventListener("focus", () => refresh());
+        window.addEventListener("pagehide", (event) => {
+            if (!event.persisted) return;
+            ticket += 1;
+            logout.hidden = true;
+            lockView();
+        });
+        window.addEventListener("pageshow", (event) => { if (event.persisted) void refresh({ foreground: true }); });
+        setInterval(() => { if (!document.hidden) void refresh(); }, 30000);
+        void refresh();
+        return () => refresh({ foreground: true });
     }
 
-    function removeItem(state, itemId) {
-        const item = state.items.find((entry) => entry.id === itemId && !entry.archived);
-        if (!item) throw new Error("This item is no longer in the catalog.");
-        if (state.loans.some((loan) => loan.itemId === itemId && queueStatuses.has(loan.status))) {
-            throw new Error("Resolve pending requests and returns before removing this item.");
-        }
-        item.archived = true;
-    }
-
-    const normalize = (text) => text.trim().toLocaleLowerCase();
-
-    function matchesFilter(name, date, { term = "", from = "", to = "" } = {}) {
-        return normalize(name).includes(normalize(term))
-            && (!from || (date && date >= from))
-            && (!to || (date && date <= to));
-    }
-
-    function seed() {
-        const items = [
-            ["AGRM-INS-014", "Digital multimeter", "Instrument", "Good", "", "Used to measure voltage, current, and resistance for lab equipment and prototypes."],
-            ["AGRM-INS-019", "Digital caliper", "Instrument", "Good", "", "Used to measure dimensions of lab components."],
-            ["AGRM-INS-027", "Soil moisture probe", "Instrument", "Under repair", "2026-12-22", "Used to measure soil moisture during field trials."],
-            ["AGRM-BK-008", "Principles of Farm Machinery", "Book", "Good", "", "Reference book on agricultural machinery."],
-            ["AGRM-BK-012", "Farm Power and Machinery", "Book", "Good", "", "Reference book on farm power systems."]
-        ].map(([id, name, type, condition, availableDate, description]) => ({ id, name, type, condition, availableDate, description }));
-        const loans = [
-            ["AGRM-INS-014", "Meera Rao", "pending", "2026-12-17"],
-            ["AGRM-INS-019", "Arjun Sen", "pending", "2026-12-19"],
-            ["AGRM-BK-012", "Nisha Das", "approved", "2026-12-21"],
-            ["AGRM-BK-008", "Arjun Sen", "issued", "2026-12-18", "2026-12-08"],
-            ["AGRM-INS-014", "Kavya Bose", "pending", "2026-12-20"],
-            ["AGRM-INS-019", "Rohan Patel", "pending", "2026-12-23"],
-            ["AGRM-INS-027", "Meera Rao", "rejected", "2026-12-12"],
-            ["AGRM-INS-014", "Nisha Das", "returned", "2026-12-09", "2026-12-02", "2026-12-09"],
-            ["AGRM-INS-019", "Kavya Bose", "returned", "2026-12-04", "2026-12-01", "2026-12-04"],
-            ["AGRM-BK-012", "Rohan Patel", "returned", "2026-12-02", "2026-11-27", "2026-12-02"],
-            ["AGRM-INS-014", "Tanya Roy", "rejected", "2026-11-28"]
-        ].map(([itemId, student, status, expectedReturn, issued = "", returned = ""], index) => ({
-            id: "sample-" + index, itemId, student, status, expectedReturn, issued, returned,
-            itemName: items.find((item) => item.id === itemId).name
-        }));
-        const assignments = [
-            { id: "weekly", title: "Weekly research progress report", due: "2026-12-16", instructions: "Summarize this week's work.", recipients: ["AGRM-RS-021"] },
-            { id: "field", title: "Field test observations", due: "2026-12-05", instructions: "Record observations from the field test.", recipients: ["AGRM-RS-024", "AGRM-RS-029"] }
-        ];
-        return { items, loans, attendance: {}, assignments, submissions: {
-            "field:AGRM-RS-024": { checked: false },
-            "field:AGRM-RS-029": { checked: true }
-        } };
-    }
-
-    globalThis.FacultyPortalData = {
-        queueStatuses, dateKey, isDate, validateDate, requiredText, validateFile,
-        activeLoan, inventoryStatus, reviewLoan, saveItem, removeItem, matchesFilter, seed,
-        submissionId, listSubmissions, saveSubmission, setSubmissionReview, downloadSubmission, watchSubmissions
-    };
+    return { get, dateKey, isDate, formatDate, validateDate, requiredText, matchesFilter,
+        conditionLabel, extension, validateFile, rpc, rows, from, result, catalog, materials, stageFile,
+        fetchFile, saveBlob, start };
 })();

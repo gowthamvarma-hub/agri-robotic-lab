@@ -1,0 +1,125 @@
+A-RM’s LAB authentication
+=========================
+
+Sign-in and authorization
+-------------------------
+
+Open admin.html for administrator or faculty sign-in. Open scholar-login.html
+for scholar sign-in. The Username field takes the full registered email.
+Supabase Auth verifies the password and restores a session on the same
+browser origin. The site makes no anonymous profile lookups.
+
+After sign-in agrm_portal_identity() checks the active mapping for the
+authenticated user. Both admin and faculty rows currently produce the faculty
+identity and open facultyportal.html. An active scholar row opens
+studentportal.html from the scholar login. Each portal independently checks
+its role before loading or displaying data. Unmapped or inactive accounts
+cannot open protected content. A user explicitly mapped to both roles can
+open both portals.
+
+The legacy internship dashboard markup remains in admin.html. The inspected
+checkout had no administrator-only authorization, internship application
+loader, filter handler, or refresh handler. The audited admin_profiles table
+has a self-read RLS policy and lacks the required authenticated SELECT grant.
+The deployed identity RPC combines the staff roles. The legacy dashboard is
+therefore hidden for all accounts until the owner supplies an existing trusted
+administrator discriminator and confirms the internship data path. Client
+display names, selected pages and user-editable metadata grant no permissions.
+
+Log out from the protected portal header. This ends the browser's Supabase
+session, including other tabs sharing it. Separate browser profiles can test
+different accounts. If an account signs into the wrong portal, use Switch
+accounts or the staff/scholar link on the home page. The portal revalidates
+on reload, focus and periodic refresh. RLS, workflow RPCs and Storage policies
+enforce the underlying permissions.
+
+Password recovery and required dashboard settings
+-------------------------------------------------
+
+Enter the registered email in Username and choose Forgot Password. The
+request message is intentionally identical for known and unknown addresses.
+Open the email link in the same browser profile and at the same host and port
+where the link was requested. Recovery uses a separate Supabase PKCE session.
+Only a verified recovery code unlocks the form. Enter matching passwords of
+at least eight characters, subject to any stricter Auth password policy, and
+then sign in from the login page indicated by the recovery request.
+
+The project owner should verify Authentication > URL Configuration:
+- Site URL is the approved GitHub Pages website URL, including its repository
+  path if applicable.
+- Additional Redirect URLs includes the two exact recovery URLs at each
+  approved origin where recovery is tested. The staff URL is
+  <site-base>/reset-password.html and the scholar URL is
+  <site-base>/reset-password.html?login=scholar.
+- For a local server at http://127.0.0.1:8000 the exact URLs are
+  http://127.0.0.1:8000/reset-password.html and
+  http://127.0.0.1:8000/reset-password.html?login=scholar. If you use localhost
+  or a different port, use that exact origin when requesting the email.
+- Keep the Supabase Recovery email template's confirmation link compatible
+  with the redirect URL and PKCE flow. Verify delivery to approved addresses
+  through the project's configured email provider. The default sender may
+  restrict recipients and rate limits.
+- There is no public registration page or client signup call. Review the
+  project's existing public signup setting if the owner requires signup to be
+  disabled at Auth itself. Preserve the admin-controlled account workflow.
+
+No live settings, accounts, mappings, or database objects were changed for
+this implementation.
+
+Supabase references
+https://supabase.com/docs/guides/auth/redirect-urls
+https://supabase.com/docs/guides/auth/sessions/pkce-flow
+https://supabase.com/docs/guides/auth/auth-smtp
+
+Provision an approved new account
+--------------------------------
+
+1. An authorized operator creates faculty accounts through Authentication >
+   Users in the official Supabase project. Use the real registered email. Complete email
+   confirmation using the lab's existing process. Keep credentials with the
+   account owner and use the recovery flow so the user can set a private
+   password. Copy the Auth user UUID for the next step.
+2. For a faculty account, an authorized database operator creates an active
+   admin_profiles row using that UUID as user_id, a unique username, and
+   role = faculty. Use role = admin only for an approved administrator
+   appointment. The current portal RPC gives both roles faculty portal
+   access. The profile username is a display label. Sign-in uses the
+   Auth email. Never grant that role through browser metadata.
+3. For a scholar, authorized staff open Faculty Portal > Scholar Profiles >
+   Add Scholar and enter the name, Scholar ID, registered email and temporary
+   password. The create-scholar Edge Function creates the Auth account and
+   active mapping with the entered Scholar ID. See supabase/SCHOLAR_PROVISIONING.txt
+   for deployment, authorization, password recovery and test instructions.
+4. Confirm the mapping through sign-in on the appropriate page. Administrative
+   Auth operations and credentials stay in the authorized dashboard.
+
+Local testing and release checklist
+-----------------------------------
+
+Run in PowerShell:
+
+  py -3 -m http.server 8000 --bind 127.0.0.1 --directory 'C:\Users\harsh\OneDrive\Desktop\agrilab-integration'
+
+If you already have a local server on that port, use it with the same
+checkout. Visit http://127.0.0.1:8000/ and follow the login links.
+
+- View the existing staff form and the new scholar form at desktop and mobile
+  widths. Verify keyboard tab order, password toggle, and accessible messages.
+- With separately approved accounts, check valid staff and scholar logins,
+  invalid email/password, inactive or unmapped accounts, wrong-role access,
+  dual mappings if applicable, and direct access with no session. Verify
+  refresh, expiry, logout, back navigation and changing accounts in another tab.
+- With approved recovery mailboxes, request reset on both login pages. Verify
+  unknown addresses receive the same screen message. Try opening a valid link
+  in the requesting browser, a different profile, and a reused link. Verify
+  password mismatch, invalid or expired links, a successful password update
+  and redirection to the correct login page. Use approved test accounts and
+  mail only. Check the repository subpath and localhost independently.
+- Confirm ordinary faculty never see the legacy internship dashboard.
+- Follow supabase/PORTAL_TESTING.md for attendance, assignments, uploads,
+  review, materials, equipment, lending and backend isolation. On the shared
+  project scope attendance writes to authorized test scholars. The existing
+  Save attendance button submits the entire active roster. In assignment
+  tests select the approved test scholars individually.
+- Verify an unapproved role cannot read protected records or private object
+  paths through the backend APIs. UI hiding is only the presentation layer.

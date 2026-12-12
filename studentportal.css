@@ -789,3 +789,23 @@ body:has(.item-view:target) .portal-layout {
         grid-column: 2;
     }
 }
+
+/* Keep protected content hidden until a portal identity has been verified. */
+.portal-layout[hidden], .portal-access[hidden], .header-caption[hidden], .item-view[hidden] { display: none; }
+.portal-access { width: min(100% - 2rem, 42rem); margin: 2rem auto; }
+.portal-refresh { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; margin-bottom: 1rem; }
+.portal-refresh .feedback { margin: 0; }
+.material-list .row-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+#material-preview-dialog {
+    width: min(54rem, calc(100% - 2rem));
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem;
+    color: inherit;
+}
+#material-preview-dialog .submission-preview-pane { margin: 1rem 0; }
+
+#material-preview-dialog::backdrop { background: rgb(8 26 18 / 55%); }
+.request-fields[hidden], .availability-note[hidden] { display: none; }
+
+#portal-logout[hidden] { display: none; }

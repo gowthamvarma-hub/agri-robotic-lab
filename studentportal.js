@@ -1,9 +1,11 @@
 "use strict";
 
-const { activeLoan, inventoryStatus, dateKey, isDate, matchesFilter, seed,
-    submissionId, listSubmissions, saveSubmission, downloadSubmission, watchSubmissions, validateFile } = FacultyPortalData;
-const requestStoreKey = "agrm-student-portal-preview-requests-v1";
-const facultyStoreKey = "agrm-faculty-portal-v1";
+const { dateKey, isDate, formatDate, matchesFilter, validateFile } = Portal;
+let scholarId = null;
+let assignedWork = [];
+let lastSnapshot = null;
+let refresh;
+
 const search = document.querySelector("#catalog-search");
 const catalogList = document.querySelector("#catalog");
 const catalogFeedback = document.querySelector("#catalog-feedback");
@@ -11,12 +13,7 @@ const historyRows = document.querySelector("#loan-history-rows");
 const cardTemplate = document.querySelector("#catalog-card-template");
 const viewTemplate = document.querySelector("#item-view-template");
 const catalogEntries = new Map();
-const dateFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
-const detailLinks = new Map([
-    ["AGRM-INS-014", "multimeter-details"],
-    ["AGRM-BK-008", "machinery-book-details"],
-    ["AGRM-INS-027", "soil-probe-details"]
-]);
+
 const loanLabels = {
     pending: ["Pending approval", "pending"],
     approved: ["Approved · Reserved", "neutral"],
@@ -26,33 +23,8 @@ const loanLabels = {
 };
 const activeStatuses = new Set(["pending", "approved", "issued"]);
 
-function readStorage(key) {
-    try {
-        return JSON.parse(localStorage.getItem(key));
-    } catch {
-        return null;
-    }
-}
-
-function readRequests() {
-    const stored = readStorage(requestStoreKey);
-    return Array.isArray(stored) ? stored.filter((request) =>
-        request && typeof request.itemId === "string" && isDate(request.expectedReturn)) : [];
-}
-
-function readFacultyState() {
-    const stored = readStorage(facultyStoreKey);
-    return Array.isArray(stored?.items) && Array.isArray(stored?.loans) ? stored : seed();
-}
-
-function requestStatus(request, faculty) {
-    const id = request.id || "student:" + request.itemId;
-    return faculty.loans.find((loan) => loan.id === id) || request;
-}
-
-function activeRequest(itemId, requests, faculty) {
-    return requests.find((request) => request.itemId === itemId
-        && activeStatuses.has(requestStatus(request, faculty).status || "pending"));
+function activeRequest(itemId, requests) {
+    return requests.find((request) => request.equipment_id === itemId && activeStatuses.has(request.status));
 }
 
 function filterCatalog() {
@@ -77,12 +49,8 @@ function showStatus(element, text, tone) {
     element.textContent = text;
 }
 
-function formatDate(value) {
-    return dateFormat.format(new Date(value + "T00:00:00"));
-}
-
 function appendHistoryDate(cell, value) {
-    if (!isDate(value)) {
+    if (!value) {
         cell.textContent = "—";
         return;
     }
@@ -92,75 +60,77 @@ function appendHistoryDate(cell, value) {
     cell.append(time);
 }
 
-function renderRequests(requests, faculty) {
-    for (const row of historyRows.querySelectorAll("[data-preview-request]")) row.remove();
-
+function renderRequests(requests) {
     const rows = document.createDocumentFragment();
-    const inventory = new Map(faculty.items.map((item) => [item.id, item]));
-    for (const request of [...requests].reverse()) {
-        const resolution = requestStatus(request, faculty);
+    for (const request of requests) {
         const row = document.createElement("tr");
-        row.dataset.previewRequest = "";
-
         const itemName = document.createElement("th");
         itemName.scope = "row";
-        itemName.textContent = resolution.itemName || inventory.get(request.itemId)?.name || request.itemId;
+        itemName.textContent = request.equipment_name;
         row.append(itemName);
-
-        const status = document.createElement("span");
-        showStatus(status, ...(loanLabels[resolution.status] || loanLabels.pending));
-        row.insertCell().append(status);
-        appendHistoryDate(row.insertCell(), resolution.issued);
-        appendHistoryDate(row.insertCell(), resolution.expectedReturn);
+        const badge = document.createElement("span");
+        showStatus(badge, ...loanLabels[request.status]);
+        row.insertCell().append(badge);
+        appendHistoryDate(row.insertCell(), request.issued_at);
+        appendHistoryDate(row.insertCell(), request.expected_return_on);
+        appendHistoryDate(row.insertCell(), request.returned_at);
         rows.append(row);
     }
-    historyRows.prepend(rows);
+    if (!requests.length) {
+        const row = document.createElement("tr");
+        const cell = row.insertCell();
+        cell.colSpan = 5;
+        cell.textContent = "You have no lending requests yet.";
+        rows.append(row);
+    }
+    historyRows.replaceChildren(rows);
+    const issued = requests.filter((request) => request.status === "issued");
+    const card = document.querySelector('.stat-card[href="#lending-history"]');
+    card.querySelector("strong").textContent = issued.length;
+    const next = issued.map((request) => request.expected_return_on).sort()[0];
+    card.querySelector("small").textContent = next ? "Next return " + formatDate(next) : "No items currently issued";
 }
 
-function submitRequest(itemId, form, historyLink) {
-    const requests = readRequests();
-    const faculty = readFacultyState();
-    const item = faculty.items.find((entry) => entry.id === itemId);
+async function submitRequest(itemId, form, historyLink) {
+    const owner = scholarId;
+    const button = form.querySelector("button");
     const dateInput = form.elements.expectedReturn;
     const feedback = form.querySelector(".feedback");
-
-    if (activeRequest(itemId, requests, faculty)) {
-        refreshLending();
-        return;
-    }
-    if (!item || inventoryStatus(faculty, item) !== "Available") {
-        showFeedback(feedback, "This item is unavailable for borrowing.", true);
-        return;
-    }
-
-    const value = dateInput.value;
+    if (button.disabled || !owner) return;
     dateInput.min = dateKey();
-    if (!isDate(value) || value < dateInput.min) {
+    let date;
+    try {
+        date = Portal.validateDate(dateInput.value, dateInput.min, "expected return date");
+    } catch (error) {
         dateInput.setAttribute("aria-invalid", "true");
-        showFeedback(feedback, isDate(value) ? "Expected return date must be today or later."
-            : "Enter a valid expected return date.", true);
+        showFeedback(feedback, error.message, true);
         dateInput.focus();
         return;
     }
-
-    requests.push({ id: "preview-" + crypto.randomUUID(), itemId, itemName: item.name, expectedReturn: value });
+    form.dataset.busy = "true";
+    button.disabled = true;
+    dateInput.disabled = true;
+    showFeedback(feedback, "Sending request…");
     try {
-        localStorage.setItem(requestStoreKey, JSON.stringify(requests));
-    } catch {
-        showFeedback(feedback, "The request could not be saved in this browser.", true);
-        return;
+        await Portal.rpc("request_loan", { p_equipment_id: itemId, p_expected_return_on: date });
+        if (scholarId !== owner) return;
+        form.dataset.canRequest = "false";
+        showFeedback(feedback, "Request sent. Faculty approval is required.");
+        await refresh();
+        if (!historyLink.hidden) historyLink.focus();
+    } catch (error) {
+        if (scholarId === owner) showFeedback(feedback, error.message, true);
+    } finally {
+        delete form.dataset.busy;
+        button.disabled = form.dataset.canRequest !== "true";
+        dateInput.disabled = button.disabled;
     }
-
-    dateInput.removeAttribute("aria-invalid");
-    refreshLending();
-    historyLink.focus();
 }
 
 function createCatalogEntry(itemId) {
     const card = cardTemplate.content.firstElementChild.cloneNode(true);
     const detail = viewTemplate.content.firstElementChild.cloneNode(true);
-    const detailId = detailLinks.get(itemId) ||
-        "catalog-item-" + Array.from(itemId, (part) => part.codePointAt(0).toString(16)).join("-");
+    const detailId = "catalog-item-" + itemId;
     detail.id = detailId;
     detail.querySelector("h1").id = detailId + "-title";
     detail.setAttribute("aria-labelledby", detailId + "-title");
@@ -170,8 +140,8 @@ function createCatalogEntry(itemId) {
     const dateInput = form.elements.expectedReturn;
     const feedback = form.querySelector(".feedback");
     const historyLink = detail.querySelector(".history-link");
-    dateInput.id = detailId === "multimeter-details" ? "return-date" : detailId + "-return";
-    feedback.id = detailId === "multimeter-details" ? "request-feedback" : detailId + "-feedback";
+    dateInput.id = detailId + "-return";
+    feedback.id = detailId + "-feedback";
     form.querySelector("label").htmlFor = dateInput.id;
     dateInput.setAttribute("aria-describedby", feedback.id);
     dateInput.min = dateKey();
@@ -190,43 +160,42 @@ function createCatalogEntry(itemId) {
     return { card, detail, form, dateInput, feedback, historyLink };
 }
 
-function updateCatalogEntry(entry, item, faculty, requests) {
+function updateCatalogEntry(entry, item, requests) {
     const { card, detail, form, dateInput, feedback, historyLink } = entry;
     entry.name = item.name;
-    const availability = inventoryStatus(faculty, item);
-    const own = activeRequest(item.id, requests, faculty);
+    const availability = item.availability;
+    const own = activeRequest(item.id, requests);
     const canRequest = !own && availability === "Available";
 
     card.querySelector("h3").textContent = item.name;
     card.querySelector(".item-description").textContent = item.description;
-    card.querySelector(".item-condition").textContent = item.condition;
+    card.querySelector(".item-condition").textContent = Portal.conditionLabel(item.condition);
     showStatus(card.querySelector(".status"), availability, availability === "Available" ? "success"
         : availability === "Issued" ? "pending" : "neutral");
     card.querySelector(".catalog-link").textContent = canRequest ? "View details and request" : "View details";
 
     detail.querySelector("h1").textContent = item.name;
     detail.querySelector(".item-description").textContent = item.description;
-    detail.querySelector(".inventory-id").textContent = item.id;
-    detail.querySelector(".item-view-status").textContent = availability + " · Condition: " + item.condition;
+    detail.querySelector(".inventory-id").textContent = item.asset_code;
+    detail.querySelector(".item-view-status").textContent = availability + " · Condition: " + Portal.conditionLabel(item.condition);
     const availabilityNote = detail.querySelector(".availability-note");
-    const availableDate = activeLoan(faculty, item.id)?.expectedReturn || item.availableDate;
+    const availableDate = item.availableDate;
     availabilityNote.hidden = availability === "Available";
     availabilityNote.querySelector("strong").textContent = isDate(availableDate)
         ? formatDate(availableDate) : "Date to be confirmed";
 
     form.hidden = !canRequest && !own;
-    dateInput.disabled = !canRequest;
+    form.dataset.canRequest = String(canRequest);
+    dateInput.disabled = !canRequest || Object.hasOwn(form.dataset, "busy");
     const button = form.querySelector('button[type="submit"]');
-    button.disabled = !canRequest;
-    button.textContent = own ? (loanLabels[requestStatus(own, faculty).status] || loanLabels.pending)[0] : "Request issue";
-    historyLink.hidden = !requests.some((request) => request.itemId === item.id);
-    showFeedback(feedback, own ? "See this request in your lending history." : "");
+    button.disabled = dateInput.disabled;
+    button.textContent = own ? (loanLabels[own.status] || loanLabels.pending)[0] : "Request issue";
+    historyLink.hidden = !requests.some((request) => request.equipment_id === item.id);
+    if (own && feedback.dataset.error !== "true") showFeedback(feedback, "See this request in your lending history.");
 }
 
-function refreshLending() {
-    const faculty = readFacultyState();
-    const requests = readRequests();
-    const items = faculty.items.filter((item) => !item.archived);
+function renderLending(items, requests) {
+
     const listedIds = new Set(items.map((item) => item.id));
     for (const [id, entry] of catalogEntries) {
         if (listedIds.has(id)) continue;
@@ -243,13 +212,13 @@ function refreshLending() {
             entry = createCatalogEntry(item.id);
             catalogEntries.set(item.id, entry);
         }
-        updateCatalogEntry(entry, item, faculty, requests);
+        updateCatalogEntry(entry, item, requests);
         if (entry.card === nextCard) nextCard = nextCard.nextElementSibling;
         else catalogList.insertBefore(entry.card, nextCard);
     }
 
     filterCatalog();
-    renderRequests(requests, faculty);
+    renderRequests(requests);
 }
 
 search.disabled = false;
@@ -258,25 +227,10 @@ document.querySelector("#catalog-browse").addEventListener("click", () => {
     search.value = "";
     filterCatalog();
 });
-window.addEventListener("storage", (event) => {
-    if (event.key === null || [requestStoreKey, facultyStoreKey].includes(event.key)) refreshLending();
-});
-window.addEventListener("pageshow", refreshLending);
-refreshLending();
 
-const scholarId = document.querySelector("#scholar-name").dataset.scholarId;
-
-function renderStudentAttendance() {
-    const { attendance = {} } = readFacultyState();
-    const today = dateKey();
-    let present = 0;
-    let absent = 0;
-
-    for (const [date, record] of Object.entries(attendance || {})) {
-        if (!isDate(date) || date > today) continue;
-        if (record?.[scholarId] === true) present += 1;
-        if (record?.[scholarId] === false) absent += 1;
-    }
+function renderStudentAttendance(attendance) {
+    const present = attendance.filter((entry) => entry.present).length;
+    const absent = attendance.length - present;
 
     const total = present + absent;
     const percentage = total ? Math.round(present * 100 / total) : 0;
@@ -318,10 +272,11 @@ let previewUrl = "";
 let previewRequest = 0;
 let previewedFile = null;
 
-const notifySubmissionChange = watchSubmissions(refreshStudentSubmissions);
+let selectedRevision = null;
+let stagedSubmission = null;
 
 function assignedToScholar() {
-    return (readFacultyState().assignments || []).filter((assignment) => assignment.recipients.includes(scholarId));
+    return assignedWork;
 }
 
 function assignmentElement(tag, text = "", className = "") {
@@ -341,6 +296,7 @@ function assignmentButton(label, handler) {
 function clearAssignmentPreview() {
     previewRequest += 1;
     previewedFile = null;
+    stagedSubmission = null;
     submitAssignmentButton.disabled = true;
     submissionPreview.hidden = true;
     previewPdf.clear();
@@ -433,6 +389,7 @@ async function previewAssignmentFile() {
 
 function openAssignmentDialog(assignment, currentSubmission) {
     selectedAssignment = assignment.id;
+    selectedRevision = currentSubmission?.revision ?? null;
     submissionForm.reset();
     clearAssignmentPreview();
     showFeedback(submissionError, "");
@@ -450,7 +407,7 @@ function renderStudentAssignments() {
     const rows = document.createDocumentFragment();
     const outstanding = [];
     for (const assignment of assignments) {
-        const submission = studentSubmissions.get(submissionId(assignment.id, scholarId));
+        const submission = studentSubmissions.get(assignment.id);
         if (!submission) outstanding.push(assignment);
 
         const row = document.createElement("tr");
@@ -458,7 +415,7 @@ function renderStudentAssignments() {
         title.scope = "row";
         if (assignment.instructions) title.append(assignmentElement("small", assignment.instructions, "assignment-note"));
         row.append(title);
-        appendHistoryDate(row.insertCell(), assignment.due);
+        appendHistoryDate(row.insertCell(), assignment.due_on);
 
         const submitted = row.insertCell();
         const submissionStatus = assignmentElement("span");
@@ -468,7 +425,7 @@ function renderStudentAssignments() {
         const review = row.insertCell();
         if (submission) {
             const badge = assignmentElement("span");
-            showStatus(badge, submission.checked ? "Checked" : "Awaiting review", submission.checked ? "success" : "neutral");
+            showStatus(badge, submission.checked_at ? "Checked" : "Awaiting review", submission.checked_at ? "success" : "neutral");
             review.append(badge);
         } else {
             review.textContent = "Awaiting submission";
@@ -478,10 +435,12 @@ function renderStudentAssignments() {
         actions.append(assignmentButton(submission ? "Replace submission" : "Submit file", () => openAssignmentDialog(assignment, submission)));
         if (submission) {
             actions.append(assignmentButton("Download", async () => {
+                const owner = scholarId;
                 try {
-                    await downloadSubmission(submission.id, submission.revision);
+                    const blob = await Portal.fetchFile("submission", submission.object_path);
+                    if (scholarId === owner) Portal.saveBlob(blob, submission.original_name);
                 } catch (error) {
-                    showFeedback(assignmentFeedback, error.message, true);
+                    if (scholarId === owner) showFeedback(assignmentFeedback, error.message, true);
                 }
             }));
         }
@@ -499,21 +458,10 @@ function renderStudentAssignments() {
     assignmentRows.replaceChildren(rows);
 
     document.querySelector("#assignment-due-count").textContent = outstanding.length;
-    const nextDue = outstanding.map((assignment) => assignment.due).filter((due) => isDate(due) && due >= dateKey()).sort()[0];
+    const nextDue = outstanding.map((assignment) => assignment.due_on).filter((due) => isDate(due) && due >= dateKey()).sort()[0];
     document.querySelector("#assignment-next-due").textContent = nextDue
         ? "Next due " + formatDate(nextDue)
         : outstanding.length ? "Outstanding work is overdue" : "No work awaiting submission";
-}
-
-async function refreshStudentSubmissions() {
-    try {
-        studentSubmissions = new Map((await listSubmissions())
-            .filter((submission) => submission.scholarId === scholarId)
-            .map((submission) => [submission.id, submission]));
-    } catch (error) {
-        showFeedback(assignmentFeedback, error.message, true);
-    }
-    renderStudentAssignments();
 }
 
 cancelSubmission.addEventListener("click", () => submissionDialog.close());
@@ -533,14 +481,29 @@ submissionForm.addEventListener("submit", async (event) => {
         return;
     }
 
+    const owner = scholarId;
+    if (!owner) return;
     submittingAssignment = true;
     submitAssignmentButton.disabled = true;
     cancelSubmission.disabled = true;
     submissionFile.disabled = true;
     try {
-        await saveSubmission(assignment.id, scholarId, previewedFile);
+        showFeedback(submissionError, "Uploading and submitting…");
+        stagedSubmission ??= Portal.stageFile("submission", owner + "/" + assignment.id, previewedFile);
+        const staged = stagedSubmission;
+        const file = previewedFile;
+        await staged.upload();
+        if (scholarId !== owner) return;
+        await Portal.rpc("submit_assignment", {
+            p_assignment_id: assignment.id, p_object_path: staged.path,
+            p_original_name: file.name, p_expected_revision: selectedRevision
+        });
+        if (scholarId !== owner) return;
     } catch (error) {
-        showFeedback(submissionError, error.message, true);
+        if (scholarId === owner) {
+            showFeedback(submissionError, error.message, true);
+            if (error.code === "40001") void refresh();
+        }
         return;
     } finally {
         submittingAssignment = false;
@@ -550,17 +513,54 @@ submissionForm.addEventListener("submit", async (event) => {
     }
 
     submissionDialog.close();
-    notifySubmissionChange();
-    showFeedback(assignmentFeedback, "File submitted. Faculty can now download it in this preview.");
-    await refreshStudentSubmissions();
+    showFeedback(assignmentFeedback, "File submitted. Faculty can now review it.");
+    await refresh();
 });
 
-window.addEventListener("storage", (event) => {
-    if (event.key === facultyStoreKey || event.key === null) {
-        renderStudentAttendance();
-        renderStudentAssignments();
+refresh = Portal.start("scholar", async (identity, current) => {
+    const own = (query) => query.eq("scholar_id", identity.profile_id);
+    const [attendance, recipients, submissions, items, loans, materials] = await Promise.all([
+        Portal.rows("attendance", "attendance_date,present", ["attendance_date"],
+            (query) => own(query).lte("attendance_date", dateKey())),
+        Portal.rows("assignment_recipients", "assignment_id,agrm_assignments(id,title,instructions,due_on)", ["assignment_id"], own),
+        Portal.rows("assignment_submissions", "assignment_id,revision,object_path,original_name,checked_at", ["assignment_id"], own),
+        Portal.catalog(),
+        Portal.rows("loans", "id,equipment_id,equipment_name,status,expected_return_on,issued_at,returned_at,requested_at",
+            ["requested_at", "id"], own),
+        Portal.materials()
+    ]);
+    if (!current()) return;
+    const snapshot = JSON.stringify([dateKey(), identity, attendance, recipients, submissions, items, loans, materials]);
+    if (snapshot === lastSnapshot) return;
+    scholarId = identity.profile_id;
+    Portal.get("scholar-name").textContent = identity.display_name;
+    Portal.get("scholar-caption").hidden = false;
+    assignedWork = recipients.map((recipient) => recipient.agrm_assignments).filter(Boolean)
+        .sort((first, second) => first.due_on.localeCompare(second.due_on));
+    studentSubmissions = new Map(submissions.map((submission) => [submission.assignment_id, submission]));
+    renderStudentAttendance(attendance);
+    renderStudentAssignments();
+    renderLending(items, loans.reverse());
+    PortalMaterials.render(materials, "No shared materials have been published.");
+    lastSnapshot = snapshot;
+}, () => {
+    scholarId = null;
+    lastSnapshot = null;
+    assignedWork = [];
+    studentSubmissions.clear();
+    Portal.get("scholar-name").textContent = "";
+    Portal.get("scholar-caption").hidden = true;
+    submissionDialog.close();
+    submissionForm.reset();
+    clearAssignmentPreview();
+    PortalMaterials.clear();
+    for (const { card, detail } of catalogEntries.values()) {
+        card.remove();
+        detail.remove();
     }
+    catalogEntries.clear();
+    renderRequests([]);
+    renderStudentAssignments();
+    renderStudentAttendance([]);
+    showFeedback(assignmentFeedback, "");
 });
-window.addEventListener("pageshow", renderStudentAttendance);
-renderStudentAttendance();
-refreshStudentSubmissions();

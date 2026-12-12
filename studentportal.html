@@ -3,22 +3,34 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>AGRM Student Portal</title>
+    <title>A-RM’s LAB Student Portal</title>
     <link rel="stylesheet" href="studentportal.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+    <script src="supabase-config.js" defer></script>
+    <script src="lab-auth.js" defer></script>
     <script src="facultyportal-data.js" defer></script>
     <script src="studentportal-file-preview.js" defer></script>
+    <script src="portal-materials.js" defer></script>
     <script src="studentportal.js" defer></script>
 </head>
 <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="portal-header">
         <div class="header-inner">
-            <a class="brand" href="#overview">AGRM Student Portal</a>
-            <span class="header-caption">Scholar: <span id="scholar-name" data-scholar-id="AGRM-RS-021">Meera Rao</span></span>
+            <a class="brand" href="#overview">A-RM’s LAB Student Portal</a>
+            <span class="header-caption" id="scholar-caption" hidden>Scholar: <span id="scholar-name"></span></span>
+            <button id="portal-logout" class="button-outline" type="button" hidden>Log out</button>
         </div>
     </header>
 
-    <div class="portal-layout">
+    <section id="portal-access" class="panel portal-access" aria-labelledby="portal-access-title">
+        <h1 id="portal-access-title">Portal access</h1>
+        <p id="portal-access-message" role="status">Checking portal access…</p>
+        <button id="portal-retry" class="button-outline" type="button">Check again</button>
+        <a class="button-outline" href="scholar-login.html">Go to sign-in</a>
+        <noscript>Enable JavaScript to use this portal.</noscript>
+    </section>
+    <div class="portal-layout" hidden>
         <nav class="portal-nav" aria-label="Student portal">
             <a href="#overview">Overview</a>
             <a href="#attendance">Attendance</a>
@@ -34,7 +46,10 @@
                     <h1 id="overview-title">Student Dashboard</h1>
                     <p>Track your attendance, lab work, and lending requests.</p>
                 </div>
-                <p class="preview-note" role="note"><strong>Preview.</strong> Attendance, lending, and assignment activity are shared with the faculty preview in this browser. Use sample records and test files.</p>
+                <div class="portal-refresh">
+                    <button id="portal-refresh" class="button-outline" type="button" hidden>Refresh</button>
+                    <p id="portal-status" class="feedback" role="status"></p>
+                </div>
                 <div class="overview-grid">
                     <a class="stat-card" href="#attendance">
                         <span>Attendance</span>
@@ -43,13 +58,13 @@
                     </a>
                     <a class="stat-card" href="#assignments">
                         <span>Assignments due</span>
-                        <strong id="assignment-due-count">1</strong>
-                        <small id="assignment-next-due">Next due 16 Dec 2026</small>
+                        <strong id="assignment-due-count">—</strong>
+                        <small id="assignment-next-due"></small>
                     </a>
                     <a class="stat-card" href="#lending-history">
                         <span>Active loans</span>
-                        <strong>1</strong>
-                        <small>Next return 18 Dec 2026</small>
+                        <strong>—</strong>
+                        <small></small>
                     </a>
                 </div>
             </section>
@@ -85,7 +100,6 @@
                             <tr><th scope="col">Assignment</th><th scope="col">Due date</th><th scope="col">Submission</th><th scope="col">Review</th><th scope="col">Action</th></tr>
                         </thead>
                         <tbody id="student-assignment-rows">
-                            <tr><td colspan="5">Loading your assignments…</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -98,10 +112,8 @@
                     <h2 id="materials-title">Shared Materials</h2>
                     <p>Reference files shared by lab faculty.</p>
                 </div>
+                <p id="materials-feedback" class="feedback" role="status"></p>
                 <ul class="material-list">
-                    <li><span class="file-type">PDF</span><div><strong>Lab safety guidelines</strong><small>Reference document</small></div><button class="button-outline" type="button" disabled>Download</button></li>
-                    <li><span class="file-type">DOCX</span><div><strong>Research report template</strong><small>Word document</small></div><button class="button-outline" type="button" disabled>Download</button></li>
-                    <li><span class="file-type">PPTX</span><div><strong>Field equipment orientation</strong><small>PowerPoint presentation</small></div><button class="button-outline" type="button" disabled>Download</button></li>
                 </ul>
             </section>
 
@@ -130,12 +142,9 @@
                 <div class="table-wrap" tabindex="0" role="region" aria-label="Your lending requests">
                     <table>
                         <thead>
-                            <tr><th scope="col">Item</th><th scope="col">Status</th><th scope="col">Issue date</th><th scope="col">Expected return</th></tr>
+                            <tr><th scope="col">Item</th><th scope="col">Status</th><th scope="col">Issue date</th><th scope="col">Expected return</th><th scope="col">Actual return</th></tr>
                         </thead>
                         <tbody id="loan-history-rows">
-                            <tr><th scope="row">Principles of Farm Machinery</th><td><span class="status status-success">Issued</span></td><td><time datetime="2026-12-08">8 Dec 2026</time></td><td><time datetime="2026-12-18">18 Dec 2026</time></td></tr>
-                            <tr><th scope="row">Digital caliper</th><td><span class="status status-pending">Pending approval</span></td><td>—</td><td><time datetime="2026-12-17">17 Dec 2026</time></td></tr>
-                            <tr><th scope="row">Soil moisture probe</th><td><span class="status status-rejected">Rejected</span></td><td>—</td><td><time datetime="2026-12-12">12 Dec 2026</time></td></tr>
                         </tbody>
                     </table>
                 </div>

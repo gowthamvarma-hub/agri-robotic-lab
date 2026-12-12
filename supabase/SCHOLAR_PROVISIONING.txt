@@ -1,0 +1,115 @@
+A-RM’s LAB | Scholar account provisioning
+=======================================
+
+Faculty workflow
+----------------
+Sign in on admin.html and open Faculty Portal > Scholar Profiles > Add Scholar.
+Enter the scholar name, Scholar ID, registered email address and temporary
+password. The Scholar ID is the lab's identifier. Leading and trailing
+whitespace is removed and letter case is preserved. On success the portal
+shows the name, email and Scholar ID and refreshes the roster. Existing
+profiles can still be edited in their own form.
+
+Confirm the recipient's email before provisioning. The instructor-provisioned
+email is marked confirmed so the scholar can sign in immediately. Share the
+temporary password privately. The scholar can change it through Scholar Login
+> Forgot Password using the lab's configured recovery delivery and redirect
+URLs. A first-login password change is optional.
+
+Authorization, uniqueness and failure handling
+----------------------------------------------
+The Edge Function validates the caller's Supabase access token and uses
+agrm_portal_identity to verify the matching faculty identity. Active faculty
+and active administrators can provision scholars. Other accounts are denied.
+The Auth Admin client creates the sign-in and supplies its generated Auth UUID
+internally. The function inserts the provided Scholar ID under the caller's
+existing RLS permissions. The database default sets active to true.
+
+Supabase Auth rejects duplicate emails and the existing scholar_code unique
+constraint rejects duplicate Scholar IDs. Concurrent requests use the same
+constraints. The function attempts a single profile insert.
+
+Auth and profile creation use separate transactions. If the profile insert
+definitively fails, including when a Scholar ID is already in use, the function
+can remove only the Auth user it just created. It verifies the new UUID,
+email and server-set operation reference and checks for any existing scholar
+or staff mapping before attempting deletion. A duplicate email never triggers
+deletion. If a write outcome or cleanup cannot be confirmed, the caller gets a
+reference for the lab administrator to reconcile against the Auth record's
+app_metadata.agrm_provisioning_request and the scholar roster. Confirm the
+outcome before retrying. Pause manual changes to that account during review.
+
+The password goes to Supabase Auth over HTTPS. The browser clears the field
+and the function omits the password and Auth UUID from the response.
+Function logs contain only random operation references and reason codes.
+
+Rate-limiting limitation
+------------------------
+The form prevents duplicate clicks during an outstanding request. The
+function has no application-level attempt quotas or request lock across
+tabs, devices or function instances. Database and Auth unique constraints
+still prevent duplicate IDs and emails. Only verified active faculty and
+administrators can create users. Supabase platform limits apply where
+applicable, but the application does not enforce a per-faculty creation
+quota. Review provisioning activity and faculty access if misuse is suspected.
+
+Deploy after project-owner approval
+----------------------------------
+1. In Supabase > Edge Functions > Secrets, set the only custom setting:
+
+   SCHOLAR_PROVISION_ORIGINS=https://<approved-site-host>,http://127.0.0.1:8000
+
+   Use exact trusted origins, without repository paths or trailing slashes.
+   Include localhost only if needed for approved testing. Hosted Supabase
+   supplies SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY.
+   Keep the service-role credential server-side. Keep gateway JWT
+   verification enabled.
+
+2. In the integration checkout, authenticate the Supabase CLI and select the
+   approved target. For the official project, on a CLI with --remote:
+
+   supabase functions deploy create-scholar --remote=lxtcqdzmzausfmjqevxd --use-api
+
+   An older CLI may use --project-ref lxtcqdzmzausfmjqevxd in place of
+   --remote. Check the installed CLI help. No migration or database push
+   is required.
+
+Local and live testing
+----------------------
+From the checkout, run handler tests with Node.js 22.18+ and check the Edge
+Function with Deno:
+
+   node --test supabase/functions/create-scholar/handler.test.ts
+   deno check --no-lock supabase/functions/create-scholar/index.ts
+
+Open a local browser preview with:
+
+   py -3 -m http.server 8000 --bind 127.0.0.1
+
+For actual account creation tests, use an approved staging target and a
+matching frontend configuration in an isolated QA checkout. The normal
+checkout points at the official project even when served on localhost.
+
+After approval, verify:
+- An active faculty member can create a designated test scholar by entering
+  the four fields. Verify the entered Scholar ID in the roster and test
+  scholar sign-in. Confirm the faculty session is preserved.
+- Reject missing fields and attempts by anonymous, inactive, unmapped, or
+  scholar-only accounts. Confirm wrong-origin browser requests are denied.
+- Submit an existing email with a fresh Scholar ID. Expect a conflict and
+  verify the existing account and its credentials remain unchanged.
+- Submit an existing Scholar ID with a fresh test email. Expect a conflict,
+  no new profile and no remaining Auth user from that failed request.
+- Test two concurrent requests, one pair sharing an ID and another pair
+  sharing an email. Verify the unique constraints prevent duplicate records.
+  Verify a double click sends one request from the form.
+- In disposable staging, simulate an ambiguous profile insert response.
+  Verify the review reference and that the function preserves the account.
+- Test password recovery with an approved mailbox. Verify the new password
+  works and the previous temporary password fails.
+
+References
+----------
+https://supabase.com/docs/guides/functions/auth
+https://supabase.com/docs/guides/functions/secrets
+https://supabase.com/docs/reference/cli/supabase-functions-deploy
