@@ -63,8 +63,8 @@ body {
 
 .logo .iit-logo,
 .logo .lab-logo {
-    width: 68px;
-    height: 68px;
+    width: 200px;
+    height: 200px;
     object-fit: contain;
     flex-shrink: 0;
 }
@@ -2430,4 +2430,353 @@ body {
 
 .student-linkedin:hover {
     text-decoration: underline;
+}
+
+/* =====================================
+   AGRM PHOTO GALLERY
+===================================== */
+
+.photos-hero {
+    min-height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 60px 20px;
+    background: linear-gradient(rgba(0, 35, 20, 0.75), rgba(0, 35, 20, 0.75)),
+                url("images/agriculture.jpg") center/cover no-repeat;
+    color: white;
+}
+
+.photos-hero p {
+    letter-spacing: 2px;
+    font-weight: 600;
+}
+
+.photos-hero h1 {
+    font-size: 44px;
+    margin: 15px 0;
+}
+
+.photos-hero span {
+    font-size: 17px;
+}
+
+.photos-section {
+    padding: 70px 7%;
+    background: #f7f9f7;
+}
+
+.photos-section .section-heading {
+    text-align: center;
+    margin-bottom: 40px;
+}
+
+.photo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 22px;
+    max-width: 1250px;
+    margin: auto;
+}
+
+.photo-card {
+    overflow: hidden;
+    border-radius: 12px;
+    background: white;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.10);
+}
+
+.photo-card img {
+    width: 100%;
+    height: 250px;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.4s ease;
+}
+
+.photo-card:hover img {
+    transform: scale(1.06);
+}
+
+.photo-caption {
+    padding: 15px;
+    font-weight: 600;
+    color: #174b32;
+}
+
+@media (max-width: 768px) {
+    .photo-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .photos-hero h1 {
+        font-size: 32px;
+    }
+}
+
+@media (max-width: 480px) {
+    .photo-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* =========================================
+   NEW AGRM PROFESSIONAL HEADER
+========================================= */
+
+.agrm-header {
+    background: #ffffff;
+    width: 100%;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
+}
+
+/* TOP GREEN STRIP */
+
+.header-top-strip {
+    height: 12px;
+    background: linear-gradient(
+        135deg,
+        #174b32 0%,
+        #174b32 48%,
+        #85b927 48%,
+        #85b927 100%
+    );
+}
+
+/* MAIN HEADER */
+
+.header-main {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 25px;
+    padding: 20px 4%;
+    background: #ffffff;
+}
+
+/* LOGOS */
+
+.agrm-header .logo {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    text-decoration: none;
+    margin: 0;
+}
+
+.agrm-header .iit-logo {
+    width: 100px;
+    height: 100px;
+    object-fit: contain;
+    margin: 0;
+}
+
+.agrm-header .lab-logo {
+    width: 110px;
+    height: 110px;
+    object-fit: contain;
+    margin: 0;
+}
+
+/* LABORATORY NAME */
+
+.agrm-header .logo-text {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.agrm-header .logo-text h1 {
+    font-size: 46px;
+    font-weight: 800;
+    color: #387c25;
+    letter-spacing: 3px;
+    margin: 0;
+}
+
+.agrm-header .logo-text span {
+    font-size: 24px;
+    font-weight: 600;
+    color: #174b32;
+}
+
+.agrm-header .logo-text small {
+    font-size: 15px;
+    color: #666666;
+    line-height: 1.5;
+}
+
+/* CONTACT INFORMATION */
+
+.header-contact {
+    text-align: right;
+    color: #555555;
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+.header-contact p {
+    margin: 3px 0;
+}
+
+.header-contact a {
+    color: #174b32;
+    text-decoration: none;
+}
+
+.header-contact a:hover {
+    text-decoration: underline;
+}
+
+/* GREEN NAVIGATION BAR */
+
+.agrm-header .navbar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    max-width: none;
+    width: auto;
+    margin: 0 4% 15px;
+    padding: 0;
+    border-radius: 6px;
+    background: linear-gradient(
+        90deg,
+        #387c25,
+        #669c32,
+        #174b32
+    );
+}
+
+.agrm-header .nav-links {
+    display: flex;
+    justify-content: space-evenly;
+    align-items: center;
+    flex-wrap: wrap;
+    width: 100%;
+    gap: 0;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.agrm-header .nav-links li {
+    margin: 0;
+}
+
+.agrm-header .nav-links a {
+    display: block;
+    padding: 14px 12px;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.3s ease;
+}
+
+.agrm-header .nav-links a:hover {
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+}
+
+.agrm-header .admin-nav-link {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    color: #ffffff;
+}
+
+.agrm-header .menu-toggle {
+    display: none;
+}
+
+/* MOBILE RESPONSIVE HEADER */
+
+@media (max-width: 900px) {
+
+    .header-main {
+        flex-direction: column;
+        align-items: center;
+        padding: 20px;
+    }
+
+    .header-contact {
+        text-align: center;
+    }
+
+    .agrm-header .iit-logo,
+    .agrm-header .lab-logo {
+        width: 70px;
+        height: 70px;
+    }
+
+    .agrm-header .logo-text h1 {
+        font-size: 32px;
+    }
+
+    .agrm-header .logo-text span {
+        font-size: 18px;
+    }
+
+    .agrm-header .logo-text small {
+        font-size: 12px;
+    }
+
+    .agrm-header .navbar {
+        position: relative;
+        flex-direction: column;
+        align-items: stretch;
+        padding: 10px;
+    }
+
+    .agrm-header .menu-toggle {
+        display: flex;
+        flex-direction: column;
+        align-self: flex-end;
+        gap: 5px;
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        padding: 8px;
+    }
+
+    .agrm-header .menu-toggle span {
+        width: 25px;
+        height: 3px;
+        background: white;
+    }
+
+    .agrm-header .nav-links {
+        display: none;
+        position: static;
+        flex-direction: column;
+        background: transparent;
+        height: auto;
+        width: 100%;
+    }
+
+    .agrm-header .nav-links.active {
+        display: flex;
+    }
+
+    .agrm-header .nav-links li {
+        width: 100%;
+        text-align: center;
+    }
+
+}
+
+@media (max-width: 480px) {
+
+    .agrm-header .logo {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .agrm-header .logo-text {
+        width: 100%;
+        text-align: center;
+    }
+
 }

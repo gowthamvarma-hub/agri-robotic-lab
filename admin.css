@@ -225,8 +225,7 @@ th {
     font-size: 15px;
 }
 
-.login-card button,
-.login-card .login-home-link {
+.login-card button {
     width: 100%;
     padding: 14px;
     margin-top: 22px;
@@ -238,14 +237,7 @@ th {
     cursor: pointer;
 }
 
-.login-card .login-home-link {
-    display: block;
-    text-align: center;
-    text-decoration: none;
-}
-
-.login-card button:hover,
-.login-card .login-home-link:hover {
+.login-card button:hover {
     background: #236b45;
 }
 /* Hide dashboard until secure login is completed */
